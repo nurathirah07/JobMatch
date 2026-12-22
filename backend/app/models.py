@@ -1,7 +1,7 @@
 import enum
 from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -107,3 +107,5 @@ class Skill(Base):
     name: Mapped[str] = mapped_column(String(100), unique=True)
     aliases: Mapped[list] = mapped_column(JSON, default=list)
     category: Mapped[str] = mapped_column(String(50))
+    # Mirrors skills.csv: the name matches only in this exact case (aliases in any case).
+    exact_case: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
