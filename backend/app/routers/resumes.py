@@ -11,6 +11,7 @@ from app.models import Resume, User
 from app.schemas import ResumeDetailOut, ResumeOut
 from app.services.extract import ExtractionError, UnsupportedFileType, extract_text
 from app.services.sections import detect_sections
+from app.services.skills import extract_skills
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
@@ -60,7 +61,7 @@ def upload_resume(
         file_name=file_name,
         raw_text=text,
         sections=detect_sections(text),
-        skills=[],
+        skills=extract_skills(text),
         is_default=not has_resume,
     )
     db.add(resume)
