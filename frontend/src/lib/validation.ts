@@ -1,0 +1,38 @@
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_PASSWORD_BYTES = 72; // bcrypt's limit, checked by the server too
+
+type RegisterValues = { name: string; email: string; password: string; confirmPassword: string };
+type LoginValues = { email: string; password: string };
+
+function emailError(email: string): string | undefined {
+  return EMAIL_PATTERN.test(email.trim()) ? undefined : "Enter a valid email address.";
+}
+
+function newPasswordError(password: string): string | undefined {
+  if (password.length < 8) return "Use at least 8 characters.";
+  if (password.length > 64) return "Use 64 characters or fewer.";
+  if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
+    return "This password is too long. Use fewer special characters.";
+  }
+  return undefined;
+}
+
+function compact<K extends string>(errors: Record<K, string | undefined>): Partial<Record<K, string>> {
+  return Object.fromEntries(Object.entries(errors).filter(([, message]) => message)) as Partial<Record<K, string>>;
+}
+
+export function validateRegister(values: RegisterValues): Partial<Record<keyof RegisterValues, string>> {
+  return compact({
+    name: values.name.trim() ? undefined : "Enter your name.",
+    email: emailError(values.email),
+    password: newPasswordError(values.password),
+    confirmPassword: values.confirmPassword === values.password ? undefined : "Passwords do not match.",
+  });
+}
+
+export function validateLogin(values: LoginValues): Partial<Record<keyof LoginValues, string>> {
+  return compact({
+    email: emailError(values.email),
+    password: values.password ? undefined : "Enter your password.",
+  });
+}
