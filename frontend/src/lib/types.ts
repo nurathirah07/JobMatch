@@ -17,3 +17,5 @@ export type Resume = {
   is_default: boolean;
   uploaded_at: string;
 };
+
+export type ResumeDetail = Resume & { raw_text: string };

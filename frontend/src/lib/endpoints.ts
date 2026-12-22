@@ -1,5 +1,5 @@
 import { apiFetch, setToken } from "./api";
-import type { Resume, User } from "./types";
+import type { Resume, ResumeDetail, User } from "./types";
 
 export async function login(email: string, password: string): Promise<void> {
   const body = new URLSearchParams({ username: email, password });
@@ -17,6 +17,10 @@ export function getMe(): Promise<User> {
 
 export function listResumes(): Promise<Resume[]> {
   return apiFetch<Resume[]>("/resumes");
+}
+
+export function getResume(id: number): Promise<ResumeDetail> {
+  return apiFetch<ResumeDetail>(`/resumes/${id}`);
 }
 
 export function uploadResume(file: File, label?: string): Promise<Resume> {

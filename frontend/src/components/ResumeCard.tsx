@@ -1,15 +1,8 @@
 import { Button } from "@/components/ui/Button";
 import { Stop } from "@/components/ui/Stop";
-import type { Resume, SectionKey } from "@/lib/types";
-
-const SECTION_ORDER: SectionKey[] = ["skills", "education", "experience", "projects"];
-const SECTION_LABELS: Record<SectionKey, string> = {
-  skills: "Skills",
-  education: "Education",
-  experience: "Experience",
-  projects: "Projects",
-};
-const UPLOAD_DATE = new Intl.DateTimeFormat("en-MY", { dateStyle: "medium" });
+import { TextLink } from "@/components/ui/TextLink";
+import { SECTION_LABELS, SECTION_ORDER, formatUploadDate } from "@/lib/format";
+import type { Resume } from "@/lib/types";
 
 export function ResumeCard({ resume, onDelete }: { resume: Resume; onDelete: (id: number) => void }) {
   function confirmDelete() {
@@ -20,13 +13,15 @@ export function ResumeCard({ resume, onDelete }: { resume: Resume; onDelete: (id
     <li className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-lg font-semibold wrap-break-word">{resume.label}</h3>
+          <h3 className="text-lg font-semibold wrap-break-word">
+            <TextLink href={`/resumes/${resume.id}`}>{resume.label}</TextLink>
+          </h3>
           {resume.is_default && (
             <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">Default</span>
           )}
         </div>
         <p className="text-sm break-all text-muted">
-          {resume.file_name}, uploaded {UPLOAD_DATE.format(new Date(resume.uploaded_at))}
+          {resume.file_name}, uploaded {formatUploadDate(resume.uploaded_at)}
         </p>
         <ul aria-label="Resume sections" className="mt-1 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           {SECTION_ORDER.map((key) => {

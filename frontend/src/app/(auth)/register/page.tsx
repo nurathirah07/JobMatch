@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { TextLink } from "@/components/ui/TextLink";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -91,9 +91,9 @@ export default function RegisterPage() {
       </form>
       <p className="text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="rounded-control font-semibold text-text underline decoration-accent decoration-2 underline-offset-4 transition-colors duration-150 ease-out-soft hover:decoration-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
+        <TextLink href="/login">
           Log in
-        </Link>
+        </TextLink>
       </p>
     </section>
   );

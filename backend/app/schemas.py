@@ -65,3 +65,7 @@ class ResumeOut(BaseModel):
     skills: list[str]
     is_default: bool
     uploaded_at: UtcDatetime
+
+
+class ResumeDetailOut(ResumeOut):
+    raw_text: str

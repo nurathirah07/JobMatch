@@ -8,7 +8,7 @@ from app.config import get_settings
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import Resume, User
-from app.schemas import ResumeOut
+from app.schemas import ResumeDetailOut, ResumeOut
 from app.services.extract import ExtractionError, UnsupportedFileType, extract_text
 from app.services.sections import detect_sections
 
@@ -73,6 +73,11 @@ def upload_resume(
 def list_resumes(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[Resume]:
     query = select(Resume).where(Resume.user_id == user.id).order_by(Resume.uploaded_at.desc(), Resume.id.desc())
     return list(db.scalars(query))
+
+
+@router.get("/{resume_id}", response_model=ResumeDetailOut)
+def get_resume(resume_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Resume:
+    return _own_resume(db, user, resume_id)
 
 
 @router.delete("/{resume_id}", status_code=204)

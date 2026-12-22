@@ -116,3 +116,29 @@ def test_timestamps_are_utc(client, make_user):
     body = upload(client, make_user()).json()
     assert body["uploaded_at"].endswith("Z")
 
+
+
+def test_get_resume_returns_text_and_sections(client, make_user):
+    user = make_user()
+    resume_id = upload(client, user).json()["id"]
+    response = client.get(f"/resumes/{resume_id}", headers=user["headers"])
+    assert response.status_code == 200
+    body = response.json()
+    assert "Universiti Malaya" in body["raw_text"]
+    assert set(body["sections"]) == {"education", "skills"}
+    assert body["label"] == "cv"
+
+
+def test_get_other_users_resume_is_404(client, make_user):
+    owner = make_user()
+    resume_id = upload(client, owner).json()["id"]
+    other = make_user(email="aina@example.com", name="Aina")
+    response = client.get(f"/resumes/{resume_id}", headers=other["headers"])
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Resume not found."
+
+
+def test_get_missing_resume_is_404(client, make_user):
+    response = client.get("/resumes/999", headers=make_user()["headers"])
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Resume not found."
