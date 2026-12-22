@@ -14,12 +14,20 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     if (status === "anonymous") router.replace("/login");
   }, [status, router]);
 
-  if (status !== "authenticated") {
-    return (
-      <p role="status" className="p-6 text-sm text-muted">
-        Loading…
-      </p>
-    );
-  }
-  return <AppShell>{children}</AppShell>;
+  // The page is always rendered, only hidden until the login check passes:
+  // Next.js prerenders it on the server, where the check never finishes, and
+  // flags a segment that is missing from that render.
+  const ready = status === "authenticated";
+  return (
+    <>
+      {!ready && (
+        <p role="status" className="p-6 text-sm text-muted">
+          Loading…
+        </p>
+      )}
+      <div hidden={!ready} className="flex flex-1 flex-col">
+        <AppShell>{children}</AppShell>
+      </div>
+    </>
+  );
 }
