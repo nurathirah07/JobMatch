@@ -7,7 +7,10 @@ import { NavLink } from "@/components/NavLink";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth";
 
-const NAV = [{ href: "/resumes", label: "My Resumes" }];
+const NAV = [
+  { href: "/resumes", label: "My Resumes" },
+  { href: "/match/new", label: "New match" },
+];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();

@@ -1,4 +1,4 @@
-import { validateLogin, validateRegister, validateResumeFile } from "./validation";
+import { validateJob, validateLogin, validateRegister, validateResumeFile } from "./validation";
 
 const ok = { name: "Siti", email: "siti@example.com", password: "secret123", confirmPassword: "secret123" };
 type RegisterCase = [Partial<typeof ok>, keyof typeof ok, string];
@@ -39,4 +39,22 @@ test.each<[string, number, string | null]>([
   ["cv.pdf", 0, "This file is empty."],
 ])("validateResumeFile(%s, %i bytes)", (name, size, expected) => {
   expect(validateResumeFile(file(name, size))).toBe(expected);
+});
+
+const job = { title: "Junior Developer", company: "Acme", location: "", url: "", text: "We need Python.", resumeId: "4" };
+type JobCase = [Partial<typeof job>, keyof typeof job, string];
+
+test("valid job with blank optional fields has no errors", () => {
+  expect(validateJob(job)).toEqual({});
+});
+
+test.each<JobCase>([
+  [{ title: " " }, "title", "Enter the job title."],
+  [{ company: "" }, "company", "Enter the company name."],
+  [{ url: "www.acme.com/jobs" }, "url", "Enter a link that starts with http:// or https://."],
+  [{ text: "  " }, "text", "Paste the job description."],
+  [{ text: "x".repeat(20001) }, "text", "The job description is too long. Paste at most 20,000 characters."],
+  [{ resumeId: "" }, "resumeId", "Choose a resume."],
+])("job %p gives an error on %s", (change, field, message) => {
+  expect(validateJob({ ...job, ...change })).toEqual({ [field]: message });
 });
