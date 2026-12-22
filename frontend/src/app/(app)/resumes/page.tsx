@@ -50,15 +50,15 @@ export default function ResumesPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-[28px] font-bold tracking-[-0.03em]">My Resumes</h1>
+      <h1 className="text-title font-bold tracking-tight">My Resumes</h1>
       <ResumeUpload onUploaded={addResume} />
       <section aria-labelledby="your-resumes" className="flex flex-col gap-4">
-        <h2 id="your-resumes" className="text-xl font-medium">
+        <h2 id="your-resumes" className="text-xl font-semibold">
           Your resumes
         </h2>
         {actionError && <Alert tone="error">{actionError}</Alert>}
         {state.status === "loading" && (
-          <p role="status" className="text-sm text-muted">
+          <p role="status" className="text-muted">
             Loading resumes…
           </p>
         )}
@@ -74,7 +74,7 @@ export default function ResumesPage() {
           <p className="text-muted">No resumes yet. Upload a PDF or DOCX to get started.</p>
         )}
         {state.status === "ready" && state.resumes.length > 0 && (
-          <ul className="flex flex-col border-t border-border">
+          <ul className="flex flex-col gap-3">
             {state.resumes.map((resume) => (
               <ResumeCard key={resume.id} resume={resume} onDelete={removeResume} />
             ))}

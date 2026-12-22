@@ -61,7 +61,7 @@ export default function RegisterPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-[28px] font-bold tracking-[-0.03em]">Create your account</h1>
+      <h1 className="text-title font-bold tracking-tight">Create your account</h1>
       {formError && <Alert tone="error">{formError}</Alert>}
       <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <TextField label="Name" name="name" autoComplete="name" value={values.name} onChange={onChange} error={errors.name} />
@@ -91,7 +91,7 @@ export default function RegisterPage() {
       </form>
       <p className="text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="rounded-control font-medium text-text underline decoration-border underline-offset-4 hover:decoration-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <Link href="/login" className="rounded-control font-semibold text-text underline decoration-accent decoration-2 underline-offset-4 transition-colors duration-150 ease-out-soft hover:decoration-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
           Log in
         </Link>
       </p>

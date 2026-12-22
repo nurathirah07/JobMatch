@@ -14,15 +14,15 @@ export function TextField({ label, error, hint, id, className = "", ...rest }: T
   const describedBy = [hint && !error ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-medium text-text">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={inputId} className="text-sm font-semibold text-text">
         {label}
       </label>
       <input
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`min-h-11 w-full rounded-control border border-border bg-bg px-3 text-base text-text transition-colors duration-[120ms] ease-out-soft placeholder:text-muted hover:border-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+        className={`min-h-11 w-full rounded-control border border-dash bg-surface px-3 text-base text-text transition-colors duration-150 ease-out-soft placeholder:text-muted hover:border-muted focus-visible:border-text focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
         {...rest}
       />
       {hint && !error && (

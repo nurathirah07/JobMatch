@@ -54,7 +54,7 @@ export default function LoginPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-[28px] font-bold tracking-[-0.03em]">Log in</h1>
+      <h1 className="text-title font-bold tracking-tight">Log in</h1>
       {formError && <Alert tone="error">{formError}</Alert>}
       <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <TextField label="Email" name="email" type="email" autoComplete="email" value={values.email} onChange={onChange} error={errors.email} />
@@ -65,7 +65,7 @@ export default function LoginPage() {
       </form>
       <p className="text-sm text-muted">
         New here?{" "}
-        <Link href="/register" className="rounded-control font-medium text-text underline decoration-border underline-offset-4 hover:decoration-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <Link href="/register" className="rounded-control font-semibold text-text underline decoration-accent decoration-2 underline-offset-4 transition-colors duration-150 ease-out-soft hover:decoration-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
           Create an account
         </Link>
       </p>

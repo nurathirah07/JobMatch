@@ -47,15 +47,15 @@ export function ResumeUpload({ onUploaded }: { onUploaded: (resume: Resume) => v
   }
 
   return (
-    <section aria-labelledby={`${fileId}-heading`} className="flex flex-col gap-4 rounded-control border border-border p-4 sm:p-6">
-      <h2 id={`${fileId}-heading`} className="text-xl font-medium">
+    <section aria-labelledby={`${fileId}-heading`} className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 sm:p-6">
+      <h2 id={`${fileId}-heading`} className="text-xl font-semibold">
         Upload a resume
       </h2>
       {serverError && <Alert tone="error">{serverError}</Alert>}
       {success && <Alert tone="success">{success}</Alert>}
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={fileId} className="text-sm font-medium">
+        <div className="flex flex-col gap-2">
+          <label htmlFor={fileId} className="text-sm font-semibold">
             Resume file (PDF or DOCX, up to 5 MB)
           </label>
           <input
@@ -70,7 +70,7 @@ export function ResumeUpload({ onUploaded }: { onUploaded: (resume: Resume) => v
               setFile(event.target.files?.[0] ?? null);
               setFileError(null);
             }}
-            className="w-full rounded-control text-sm text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-control file:border file:border-border file:bg-surface file:px-4 file:text-sm file:font-medium file:text-text hover:file:bg-border/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="w-full rounded-control text-sm text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-control file:border-2 file:border-text file:bg-surface file:px-4 file:text-sm file:font-semibold file:text-text hover:file:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
           />
           {fileError && (
             <p id={fileErrorId} className="text-sm text-danger">

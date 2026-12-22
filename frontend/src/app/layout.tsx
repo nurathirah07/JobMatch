@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
-import { Epilogue } from "next/font/google";
+import { Overpass, Overpass_Mono } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
 
 import "./globals.css";
 
-const epilogue = Epilogue({
-  variable: "--font-epilogue",
+const overpass = Overpass({
+  variable: "--font-overpass",
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+});
+
+// Only diff blocks (missing skills, suggested rewrites) use the mono face, so it is not preloaded.
+const overpassMono = Overpass_Mono({
+  variable: "--font-overpass-mono",
+  subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -17,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${epilogue.variable} h-full antialiased`}>
+    <html lang="en" className={`${overpass.variable} ${overpassMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <AuthProvider>{children}</AuthProvider>
       </body>
