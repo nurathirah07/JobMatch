@@ -27,3 +27,14 @@ def client(db_session):
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make_user(client):
+    def _make(email="siti@example.com", password="secret123", name="Siti"):
+        registered = client.post("/auth/register", json={"name": name, "email": email, "password": password})
+        assert registered.status_code == 201, registered.text
+        token = client.post("/auth/login", data={"username": email, "password": password}).json()["access_token"]
+        return {"id": registered.json()["id"], "headers": {"Authorization": f"Bearer {token}"}}
+
+    return _make
