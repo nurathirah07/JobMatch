@@ -9,15 +9,12 @@ import { TextLink } from "@/components/ui/TextLink";
 import { getResume } from "@/lib/endpoints";
 import { SECTION_LABELS, SECTION_ORDER, formatUploadDate } from "@/lib/format";
 import { errorMessage } from "@/lib/forms";
+import { parseId } from "@/lib/params";
 import type { ResumeDetail } from "@/lib/types";
 
 const NOT_FOUND = "Resume not found.";
 
 type Loaded = { id: number; resume: ResumeDetail } | { id: number; error: string };
-
-function parseId(raw: string | undefined): number | null {
-  return raw && /^\d+$/.test(raw) ? Number(raw) : null;
-}
 
 function BackLink() {
   return (
