@@ -51,3 +51,23 @@ def test_text_without_headings():
 def test_repeated_heading_types_are_joined():
     sections = detect_sections("Experience\nIntern A\nInternships\nIntern B")
     assert sections["experience"] == "Intern A\nIntern B"
+
+
+def test_sub_labels_inside_skills_stay_in_skills():
+    text = "TECHNICAL SKILLS\nLanguages: Python, Java, C++\nFrameworks: React, Django\nTools: Git, Docker"
+    assert detect_sections(text) == {
+        "skills": "Languages: Python, Java, C++\nFrameworks: React, Django\nTools: Git, Docker"
+    }
+
+
+def test_inline_synonym_inside_a_section_is_content():
+    text = "EXPERIENCE\nIntern, Acme Sdn Bhd\nTechnologies: React, Node.js\nBuilt an admin dashboard"
+    assert detect_sections(text) == {
+        "experience": "Intern, Acme Sdn Bhd\nTechnologies: React, Node.js\nBuilt an admin dashboard"
+    }
+
+
+def test_title_case_stop_word_inside_a_section_is_content():
+    assert detect_sections("SKILLS\nPython\nLeadership\nPublic speaking") == {
+        "skills": "Python\nLeadership\nPublic speaking"
+    }

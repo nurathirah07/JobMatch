@@ -34,18 +34,31 @@ _HEADING_TO_KEY.update({heading: _STOP for heading in _STOP_HEADINGS})
 _LEADING_MARK = re.compile(r"^\s*(?:[•\-\*▪●◦■]|\d+[.)])\s*")
 
 
-def _match_heading(line: str) -> tuple[str, str] | None:
-    """Return (section key, inline content) when the line is a heading, else None."""
+def _match_heading(line: str, in_section: bool) -> tuple[str, str] | None:
+    """Return (section key, inline content) when the line is a heading, else None.
+
+    Inside an open section, sub-labels are content, not headings:
+    - an inline stop word ("Languages: Python, Java") never ends the section;
+    - an inline synonym ("Technologies: React") switches only when it is the plain section name
+      ("Skills: ...") or written in capitals;
+    - a stop word on its own line ("Leadership") ends the section only when written in capitals
+      or followed by a colon.
+    """
     rest = _LEADING_MARK.sub("", line).strip()
-    lowered = rest.lower()
-    whole = lowered.rstrip(":").strip()
-    if whole in _HEADING_TO_KEY:
-        return _HEADING_TO_KEY[whole], ""
+    whole = rest.rstrip(":").strip()
+    key = _HEADING_TO_KEY.get(whole.lower())
+    if key == _STOP:
+        if not in_section or whole.isupper() or rest.endswith(":"):
+            return _STOP, ""
+        return None
+    if key:
+        return key, ""
     if ":" in rest:
-        before, after = rest.split(":", 1)
-        key = _HEADING_TO_KEY.get(before.strip().lower())
-        if key and after.strip():
-            return key, after.strip()
+        before, after = (part.strip() for part in rest.split(":", 1))
+        key = _HEADING_TO_KEY.get(before.lower())
+        if key and key != _STOP and after:
+            if not in_section or before.lower() in SECTION_KEYS or before.isupper():
+                return key, after
     return None
 
 
@@ -56,7 +69,7 @@ def detect_sections(text: str) -> dict[str, str]:
         line = raw_line.strip()
         if not line:
             continue
-        heading = _match_heading(line)
+        heading = _match_heading(line, in_section=current not in (None, _STOP))
         if heading:
             current, inline = heading
             if current != _STOP:

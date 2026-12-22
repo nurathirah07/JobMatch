@@ -8,6 +8,9 @@ import pdfplumber
 
 MIN_CHARS_PER_PAGE = 50
 _SIGNATURES = {"pdf": b"%PDF-", "docx": b"PK\x03\x04"}
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_W_P, _W_T, _W_TAB, _W_BR, _W_CR = (f"{_W}{name}" for name in ("p", "t", "tab", "br", "cr"))
+_MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
 
 
 class ExtractionError(Exception):
@@ -46,13 +49,45 @@ def _pdf_pages(data: bytes) -> list[str]:
         return [page.extract_text() or "" for page in pdf.pages]
 
 
+def _inside(element, tag: str) -> bool:
+    """True when an ancestor of element has this tag."""
+    parent = element.getparent()
+    while parent is not None:
+        if parent.tag == tag:
+            return True
+        parent = parent.getparent()
+    return False
+
+
+def _paragraph_text(paragraph) -> str:
+    """The paragraph's own text: text-box paragraphs nested inside it are read on their own."""
+    parts = []
+    for node in paragraph.iter(_W_T, _W_TAB, _W_BR, _W_CR):
+        owner = node.getparent()
+        while owner is not None and owner.tag != _W_P:
+            owner = owner.getparent()
+        if owner is not paragraph:
+            continue
+        if node.tag == _W_T:
+            parts.append(node.text or "")
+        else:
+            parts.append("\t" if node.tag == _W_TAB else "\n")
+    return "".join(parts)
+
+
 def _docx_text(data: bytes) -> str:
+    """Every paragraph in document order: body text, table cells and text boxes.
+
+    Word stores a text box twice, as a shape and as an old-style copy under mc:Fallback;
+    only the shape is read, so the text appears once.
+    """
     document = docx.Document(BytesIO(data))
-    parts = [paragraph.text for paragraph in document.paragraphs]
-    for table in document.tables:
-        for row in table.rows:
-            parts.extend(cell.text for cell in row.cells)
-    return "\n".join(parts)
+    body = document.element.body
+    return "\n".join(
+        _paragraph_text(paragraph)
+        for paragraph in body.iter(_W_P)
+        if not _inside(paragraph, _MC_FALLBACK)
+    )
 
 
 def extract_text(data: bytes, filename: str) -> str:

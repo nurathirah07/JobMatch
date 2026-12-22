@@ -3,7 +3,10 @@ import pytest
 from app.services.extract import (
     ScannedDocument, UnreadableFile, UnsupportedFileType, extract_text, normalise_text,
 )
-from tests.fixture_files import docx_file, encrypted_pdf, image_only_pdf, text_pdf, two_column_pdf
+from app.services.sections import detect_sections
+from tests.fixture_files import (
+    docx_blocks, docx_file, docx_with_text_box, encrypted_pdf, image_only_pdf, text_pdf, two_column_pdf,
+)
 
 PAGE_1 = [
     "EDUCATION",
@@ -75,3 +78,26 @@ def test_corrupt_pdf_is_unreadable():
 
 def test_normalise_text_fixes_ligatures_and_nul():
     assert normalise_text("ﬁle\x00 name") == "file name"
+
+
+def test_docx_keeps_document_order_with_tables():
+    data = docx_blocks([
+        "SKILLS",
+        [["Languages", "Python, Java, SQL"]],
+        "EDUCATION",
+        "BSc Computer Science",
+        "Universiti Malaya",
+    ])
+    text = extract_text(data, "cv.docx")
+    assert text.index("Python, Java, SQL") < text.index("EDUCATION")
+    assert detect_sections(text) == {
+        "skills": "Languages\nPython, Java, SQL",
+        "education": "BSc Computer Science\nUniversiti Malaya",
+    }
+
+
+def test_docx_reads_text_boxes_once():
+    data = docx_with_text_box(PAGE_1, ["PROJECTS", "Campus Market: React Native marketplace"])
+    text = extract_text(data, "cv.docx")
+    assert text.count("Campus Market: React Native marketplace") == 1
+    assert detect_sections(text)["projects"] == "Campus Market: React Native marketplace"
