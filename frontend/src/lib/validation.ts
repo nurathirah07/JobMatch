@@ -36,3 +36,13 @@ export function validateLogin(values: LoginValues): Partial<Record<keyof LoginVa
     password: values.password ? undefined : "Enter your password.",
   });
 }
+
+const RESUME_EXTENSIONS = ["pdf", "docx"];
+
+export function validateResumeFile(file: File, maxMb = 5): string | null {
+  const extension = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase() : "";
+  if (!RESUME_EXTENSIONS.includes(extension)) return "Upload a PDF or DOCX file.";
+  if (file.size === 0) return "This file is empty.";
+  if (file.size > maxMb * 1024 * 1024) return `The file is larger than ${maxMb} MB.`;
+  return null;
+}

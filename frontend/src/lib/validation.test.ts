@@ -1,4 +1,4 @@
-import { validateLogin, validateRegister } from "./validation";
+import { validateLogin, validateRegister, validateResumeFile } from "./validation";
 
 const ok = { name: "Siti", email: "siti@example.com", password: "secret123", confirmPassword: "secret123" };
 type RegisterCase = [Partial<typeof ok>, keyof typeof ok, string];
@@ -27,4 +27,16 @@ test("login needs email and password", () => {
     email: "Enter a valid email address.",
     password: "Enter your password.",
   });
+});
+
+const file = (name: string, size: number) => new File([new Uint8Array(size)], name);
+
+test.each<[string, number, string | null]>([
+  ["cv.pdf", 1000, null],
+  ["CV.DOCX", 1000, null],
+  ["cv.doc", 1000, "Upload a PDF or DOCX file."],
+  ["cv.pdf", 5 * 1024 * 1024 + 1, "The file is larger than 5 MB."],
+  ["cv.pdf", 0, "This file is empty."],
+])("validateResumeFile(%s, %i bytes)", (name, size, expected) => {
+  expect(validateResumeFile(file(name, size))).toBe(expected);
 });
