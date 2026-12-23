@@ -164,3 +164,15 @@ test("an empty paste box asks for the post and sends nothing", async () => {
   expect(screen.getByLabelText(PASTE)).toHaveFocus();
   expect(mockExtractJob).not.toHaveBeenCalled();
 });
+
+test("a paste the server refuses shows its reason on the paste box", async () => {  // Final review, Important 4
+  mockExtractJob.mockRejectedValue(new ApiError(422, "Check the highlighted fields.", { text: "Paste at most 50,000 characters." }));
+  render(<NewMatchPage />);
+  await screen.findByLabelText("Resume");
+  fireEvent.change(screen.getByLabelText(PASTE), { target: { value: "a whole job page" } });
+  fireEvent.click(screen.getByRole("button", { name: "Fill in the details" }));
+
+  expect(await screen.findByText("Paste at most 50,000 characters.")).toBeVisible();
+  expect(screen.getByLabelText(PASTE)).toHaveFocus();
+  expect(screen.queryByText("Check the highlighted fields.")).not.toBeInTheDocument();
+});

@@ -96,7 +96,15 @@ export default function NewMatchPage() {
       setErrors((current) => ({ ...current, ...Object.fromEntries(Object.keys(given).map((name) => [name, undefined])) }));
       setFillMessage({ tone: "success", text: FILLED_FROM[found.source] });
     } catch (error) {
-      setFillMessage({ tone: "error", text: errorMessage(error) });
+      // The server checks the paste ("text") or the link ("url"); either reason belongs on the paste box.
+      const fieldErrors = serverFieldErrors(error);
+      const reason = fieldErrors.text ?? fieldErrors.url;
+      if (reason) {
+        setPasteError(reason);
+        focusFirstInvalid(formRef.current, ["paste"], { paste: reason });
+      } else {
+        setFillMessage({ tone: "error", text: errorMessage(error) });
+      }
     } finally {
       setFilling(false);
     }
