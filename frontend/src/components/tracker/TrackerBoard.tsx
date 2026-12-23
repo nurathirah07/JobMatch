@@ -171,7 +171,8 @@ export function TrackerBoard() {
               screenReaderInstructions: { draggable: "To move this card with the keyboard, use its Move to menu." },
             }}
           >
-            <div className="grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
+            {/* relative: the cards' sr-only text is absolutely positioned, and must scroll and clip with the board */}
+            <div className="relative grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
               {STAGES.map((stage) => (
                 <Column key={stage} stage={stage} apps={columns[stage]} onMove={move} />
               ))}
