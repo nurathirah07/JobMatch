@@ -57,6 +57,8 @@ Check: open `https://<your-service>.onrender.com/health`. It should show `{"stat
 
 On Render, change `CORS_ORIGINS` to the Vercel production address, such as `https://<your-project>.vercel.app`, with no trailing slash. Render redeploys by itself.
 
+Vercel preview builds get addresses of their own, which `CORS_ORIGINS` does not list, so they cannot call the API. Check the site on the production address.
+
 Check, replacing both addresses:
 
 ```powershell
@@ -71,7 +73,8 @@ On the Vercel address:
 
 1. Register a new account, log in, upload a resume, and run a match.
 2. Save the match as an application, drag its card on the Tracker, and open its detail page.
-3. Log out, then press **Try the demo account** on the home page.
+3. On New match, paste a whole job post into "Paste the job post or its link" and press **Fill in the details**. The fields should fill in within about 15 seconds. If it says it could not fill in the details, Gemini is busy or over its quota: check the model and the quota in Google AI Studio.
+4. Log out, then press **Try the demo account** on the home page.
 
 The first request after 15 quiet minutes can take up to a minute while the free Render server wakes up. The site shows "Waking the server…" while it waits.
 
