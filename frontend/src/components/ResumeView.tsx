@@ -136,8 +136,8 @@ export function ResumeView() {
       </section>
 
       <details className="rounded-card border border-border bg-surface">
-        <summary className="min-h-11 cursor-pointer rounded-card px-6 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
-          <h2 className="inline text-xl font-semibold">Full text JobMatch read</h2>
+        <summary className="min-h-11 cursor-pointer rounded-card px-6 py-4 text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
+          <h2 className="inline">Full text JobMatch read</h2>
         </summary>
         <div className="flex flex-col gap-3 border-t border-border px-6 py-5">
           <p className="text-sm text-muted">
