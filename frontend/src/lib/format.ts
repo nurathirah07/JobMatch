@@ -14,3 +14,10 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
   experience: "Experience",
   projects: "Projects",
 };
+
+const MALAYSIA_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
+
+/** Today in Malaysia as YYYY-MM-DD, the server's "today" for a date applied. */
+export function todayInMalaysia(now: Date = new Date()): string {
+  return MALAYSIA_DATE.format(now);
+}
