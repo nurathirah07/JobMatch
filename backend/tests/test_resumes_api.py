@@ -26,7 +26,7 @@ def test_upload_pdf_returns_sections(client, make_user):
     assert body["label"] == "cv"
     assert body["file_name"] == "cv.pdf"
     assert set(body["sections"]) == {"education", "skills"}
-    assert body["skills"] == []
+    assert body["skills"] == ["Docker", "Git", "JavaScript", "PostgreSQL", "Python", "React"]
     assert body["is_default"] is True
 
 

@@ -60,3 +60,33 @@ test("does not call the API for a non-numeric id", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Resume not found.");
   expect(mockGetResume).not.toHaveBeenCalled();
 });
+
+test("a missing section is a heading too, so heading navigation reaches it", async () => {
+  mockGetResume.mockResolvedValue(RESUME);
+  render(<ResumeView />);
+
+  expect(await screen.findByRole("heading", { level: 3, name: "Projects not found" })).toBeVisible();
+});
+
+test("says what to change when the Skills section has no known skill", async () => {
+  mockGetResume.mockResolvedValue({ ...RESUME, skills: [] });
+  render(<ResumeView />);
+
+  expect(
+    await screen.findByText("No known skills found in your Skills section. Write each skill by its usual name, such as Python or React."),
+  ).toBeVisible();
+});
+
+test("points to the missing Skills section when there is none", async () => {
+  mockGetResume.mockResolvedValue({ ...RESUME, sections: { education: "BSc Computer Science" }, skills: [] });
+  render(<ResumeView />);
+
+  expect(await screen.findByText("No skills found yet, because this resume has no Skills section.")).toBeVisible();
+});
+
+test("the full text card has a heading like the other cards", async () => {
+  mockGetResume.mockResolvedValue(RESUME);
+  render(<ResumeView />);
+
+  expect(await screen.findByRole("heading", { level: 2, name: "Full text JobMatch read" })).toBeInTheDocument();
+});

@@ -1,5 +1,5 @@
 import { apiFetch, setToken } from "./api";
-import type { Resume, ResumeDetail, User } from "./types";
+import type { Job, JobInput, Match, Resume, ResumeDetail, User } from "./types";
 
 export async function login(email: string, password: string): Promise<void> {
   const body = new URLSearchParams({ username: email, password });
@@ -32,4 +32,16 @@ export function uploadResume(file: File, label?: string): Promise<Resume> {
 
 export function deleteResume(id: number): Promise<void> {
   return apiFetch<void>(`/resumes/${id}`, { method: "DELETE" });
+}
+
+export function createJob(input: JobInput): Promise<Job> {
+  return apiFetch<Job>("/jobs", { method: "POST", json: input });
+}
+
+export function createMatch(resumeId: number, jobId: number): Promise<Match> {
+  return apiFetch<Match>("/match", { method: "POST", json: { resume_id: resumeId, job_id: jobId } });
+}
+
+export function getMatch(id: number): Promise<Match> {
+  return apiFetch<Match>(`/match/${id}`);
 }

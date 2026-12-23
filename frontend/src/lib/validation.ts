@@ -46,3 +46,27 @@ export function validateResumeFile(file: File, maxMb = 5): string | null {
   if (file.size > maxMb * 1024 * 1024) return `The file is larger than ${maxMb} MB.`;
   return null;
 }
+
+const URL_PATTERN = /^https?:\/\/\S+$/i;
+const MAX_JOB_TEXT = 20000; // the server checks the same limit
+
+type JobValues = { title: string; company: string; location: string; url: string; text: string; resumeId: string };
+
+function jobTextError(text: string): string | undefined {
+  const trimmed = text.trim();
+  if (!trimmed) return "Paste the job description.";
+  if (trimmed.length > MAX_JOB_TEXT) return "The job description is too long. Paste at most 20,000 characters.";
+  return undefined;
+}
+
+export function validateJob(values: JobValues): Partial<Record<keyof JobValues, string>> {
+  const url = values.url.trim();
+  return compact({
+    title: values.title.trim() ? undefined : "Enter the job title.",
+    company: values.company.trim() ? undefined : "Enter the company name.",
+    location: undefined,
+    url: !url || URL_PATTERN.test(url) ? undefined : "Enter a link that starts with http:// or https://.",
+    text: jobTextError(values.text),
+    resumeId: values.resumeId ? undefined : "Choose a resume.",
+  });
+}

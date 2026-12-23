@@ -60,6 +60,12 @@
   --font-mono: var(--font-overpass-mono);
   --text-title: 2rem;
   --text-title--line-height: 1.2;
+  --text-score: 4.5rem;
+  --text-score--line-height: 1;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.25;
+  --text-diff: 0.875rem;
+  --text-diff--line-height: 1.75;
   --radius-control: 8px;
   --radius-card: 12px;
   --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);

@@ -7,7 +7,10 @@ import { NavLink } from "@/components/NavLink";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth";
 
-const NAV = [{ href: "/resumes", label: "My Resumes" }];
+const NAV: { href: string; label: string; section?: string }[] = [
+  { href: "/resumes", label: "My Resumes" },
+  { href: "/match/new", label: "New match", section: "/match" },
+];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
@@ -21,7 +24,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ul className="flex gap-6">
               {NAV.map((item) => (
                 <li key={item.href}>
-                  <NavLink href={item.href}>{item.label}</NavLink>
+                  <NavLink href={item.href} section={item.section}>
+                    {item.label}
+                  </NavLink>
                 </li>
               ))}
             </ul>

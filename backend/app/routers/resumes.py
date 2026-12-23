@@ -11,6 +11,7 @@ from app.models import Resume, User
 from app.schemas import ResumeDetailOut, ResumeOut
 from app.services.extract import ExtractionError, UnsupportedFileType, extract_text
 from app.services.sections import detect_sections
+from app.services.skills import extract_skills
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
@@ -27,7 +28,7 @@ def _default_label(file_name: str) -> str:
     return (stem.strip() or "Resume")[:100]
 
 
-def _own_resume(db: Session, user: User, resume_id: int) -> Resume:
+def own_resume(db: Session, user: User, resume_id: int) -> Resume:
     resume = db.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user.id))
     if resume is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
@@ -60,7 +61,7 @@ def upload_resume(
         file_name=file_name,
         raw_text=text,
         sections=detect_sections(text),
-        skills=[],
+        skills=extract_skills(text),
         is_default=not has_resume,
     )
     db.add(resume)
@@ -77,11 +78,11 @@ def list_resumes(user: User = Depends(get_current_user), db: Session = Depends(g
 
 @router.get("/{resume_id}", response_model=ResumeDetailOut)
 def get_resume(resume_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Resume:
-    return _own_resume(db, user, resume_id)
+    return own_resume(db, user, resume_id)
 
 
 @router.delete("/{resume_id}", status_code=204)
 def delete_resume(resume_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
-    db.delete(_own_resume(db, user, resume_id))
+    db.delete(own_resume(db, user, resume_id))
     db.commit()
     return Response(status_code=204)

@@ -9,15 +9,12 @@ import { TextLink } from "@/components/ui/TextLink";
 import { getResume } from "@/lib/endpoints";
 import { SECTION_LABELS, SECTION_ORDER, formatUploadDate } from "@/lib/format";
 import { errorMessage } from "@/lib/forms";
+import { parseId } from "@/lib/params";
 import type { ResumeDetail } from "@/lib/types";
 
 const NOT_FOUND = "Resume not found.";
 
 type Loaded = { id: number; resume: ResumeDetail } | { id: number; error: string };
-
-function parseId(raw: string | undefined): number | null {
-  return raw && /^\d+$/.test(raw) ? Number(raw) : null;
-}
 
 function BackLink() {
   return (
@@ -92,7 +89,9 @@ export function ResumeView() {
             const label = SECTION_LABELS[key];
             return (
               <li key={key} className="flex gap-3">
-                <Stop state={text ? "reached" : "missing"} className="mt-1.5 shrink-0" />
+                <span className="flex h-7 flex-none items-center">
+                  <Stop state={text ? "reached" : "missing"} />
+                </span>
                 {text ? (
                   <div className="flex min-w-0 flex-col gap-1">
                     <h3 className="text-lg font-semibold">{label}</h3>
@@ -100,7 +99,7 @@ export function ResumeView() {
                   </div>
                 ) : (
                   <div className="flex flex-col gap-1">
-                    <p className="font-semibold text-muted">{label} not found</p>
+                    <h3 className="text-lg font-semibold text-muted">{label} not found</h3>
                     <p className="text-sm text-muted">Use a heading such as &ldquo;{label}&rdquo; so an ATS can find this section.</p>
                   </div>
                 )}
@@ -128,13 +127,17 @@ export function ResumeView() {
             ))}
           </ul>
         ) : (
-          <p className="text-muted">No skills detected yet.</p>
+          <p className="text-muted">
+            {resume.sections.skills?.trim()
+              ? "No known skills found in your Skills section. Write each skill by its usual name, such as Python or React."
+              : "No skills found yet, because this resume has no Skills section."}
+          </p>
         )}
       </section>
 
       <details className="rounded-card border border-border bg-surface">
-        <summary className="flex min-h-11 cursor-pointer items-center rounded-card px-6 py-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
-          Full text JobMatch read
+        <summary className="min-h-11 cursor-pointer rounded-card px-6 py-4 text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
+          <h2 className="inline">Full text JobMatch read</h2>
         </summary>
         <div className="flex flex-col gap-3 border-t border-border px-6 py-5">
           <p className="text-sm text-muted">
