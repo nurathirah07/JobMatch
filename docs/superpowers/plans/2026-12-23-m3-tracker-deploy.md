@@ -529,6 +529,44 @@ Run `ui-consistency:verifying` with a separate agent on the Tracker, Application
 
 - [ ] **Step 4: Commit any fixes** with messages that name what was fixed.
 
+## Part B2: fill in a job from its post or its link (added Dec 23, by request)
+
+The user asked on Dec 23 for an easier New match than typing each field, and chose "paste the post, AI fills it" (roadmap D10, moved here from M4), plus "paste a link". It runs **after Task 10 and before Task 11**, so the first deploy has it.
+
+### Task 12: Fill in the job from a pasted post or link
+
+**Files:**
+- Create: `backend/app/services/job_page.py`, `backend/app/services/job_extract.py`, an Alembic migration for `extract_usage`
+- Modify: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/routers/jobs.py`, `docs/deploy.md`
+- Test: `backend/tests/test_job_page.py`, `backend/tests/test_job_extract_api.py`
+- Create: `frontend/src/components/match/JobFill.tsx` (+ test)
+- Modify: `frontend/src/lib/types.ts`, `frontend/src/lib/endpoints.ts`, `frontend/src/app/(app)/match/new/page.tsx` (+ its test)
+
+**Interfaces:**
+- Consumes: `get_current_user`, `get_db`, `app.clock.today()`, `Settings.gemini_api_key` / `gemini_model`, `MAX_JOB_TEXT` (20,000), the New match form's values (`title`, `company`, `location`, `url`, `text`).
+- Produces: `POST /jobs/extract`, body `JobExtractIn {text: str | None, url: str | None}` with exactly one set → 200 `JobExtractOut {title, company, location, url, description: str, source: "page" | "ai"}`; a field the post does not state is `""`. Nothing is saved.
+- Produces: `job_page.fetch_page(url) -> FetchedPage {url, html}`, `job_page.job_from_html(html, url) -> JobFields | None` (schema.org `JobPosting` in `application/ld+json`, including `@graph` and lists), `job_page.page_text(html) -> str`; `job_extract.extract_job(text, ask) -> JobFields`, where `ask(prompt) -> str` is the Gemini call. Routes get both through dependencies (`get_page_fetcher`, `get_gemini`) so tests override them.
+- Produces: `endpoints.extractJob({text} | {url}): Promise<JobExtract>` and `JobFill({ onFill })`.
+
+Rules:
+- **Input:** `text` 1–50,000 characters after trimming ("Paste the job post or its link." when empty; "Paste at most 50,000 characters." when longer). A whole-page copy often passes 20,000, so the box takes more than a description, and the returned `description` is cut to `MAX_JOB_TEXT`. `url` must match `^https?://` and be at most 2,000 characters ("Enter a link that starts with http:// or https://."). Both or neither → 422 "Paste the job post or its link.".
+- **Daily cap:** 30 calls per user per Malaysia day, counted in a new table `extract_usage (user_id FK ON DELETE CASCADE, day DATE, count INT, UNIQUE(user_id, day))` before the work starts. Call 31 → 429 "You have filled in 30 jobs today. Type the details in, or try again tomorrow."
+- **Link:** `fetch_page` refuses anything but `http`/`https` on the default port, URLs with a user name or password, and hosts that resolve to a non-global address (private, loopback, link-local, reserved, multicast; IPv4 and IPv6). It connects to the address it checked (Host header and TLS SNI set to the name), follows at most 3 redirects and checks each one again, waits at most 10 s, reads at most 2 MB, and needs a 200 with an HTML content type. A page with a `JobPosting` fills the fields from it with no Gemini call (`source: "page"`). Any other page sends `page_text(html)` (scripts, styles, nav, header and footer removed, cut to 50,000) to Gemini (`source: "ai"`).
+  - Refused address → 422 "That link points to a private address. Use the job post's public link."
+  - Fetch failed, timed out, not 200, or not HTML → 422 "Could not read that page. Some sites, such as LinkedIn and JobStreet, block this. Copy the job post and paste it instead."
+- **Gemini:** temperature 0, JSON output with the five fields, 15-second timeout. The prompt says to copy only what the text states, leave a field empty when the text does not state it, never guess, and keep `description` to the job post itself, without the site's menus, footers or "similar jobs". Only the pasted text goes to Gemini, never resume data.
+  - No key or model set → 503 "Filling in the details is not set up on this server. Type them in instead."
+  - Timeout, API error, or a reply that is not that JSON → 502 "Could not fill in the details just now. Type them in, or try again in a minute."
+- **Frontend:** above the form's fields, `JobFill` shows a multiline `TextField` "Paste the job post or its link" with the hint "Copy the whole job page (Ctrl+A, then Ctrl+C) or its web address. The text goes to Google Gemini to read the details.", and a secondary `Button` "Fill in the details" (`loading`). A trimmed value that is one `http(s)://` link with no spaces is sent as `{url}`, anything else as `{text}`. On success, each non-empty returned field replaces the form's value (`description` → `text`); a link with no `url` returned fills the link field with the pasted link. Then `Alert tone="success"`: "Filled in from the page. Check the details, then press Analyse." (`page`) or "Filled in by Gemini. Check the details, then press Analyse." (`ai`). On failure, `Alert tone="error"` with the server's message, and the form keeps what was typed. Empty box → the field error "Paste the job post or its link.", no request.
+
+- [ ] **Step 1: Backend tests first** — `test_job_page.py`: `job_from_html` reads a `JobPosting` (title, company, "Kuala Lumpur, Malaysia" from the address, description HTML to text) also inside `@graph` and a list, and returns `None` without one; `page_text` drops `script`, `style`, `nav`, `header`, `footer`; `fetch_page` refuses `ftp://`, `http://user:pw@…`, port 8080, `localhost`, `127.0.0.1`, `10.0.0.5`, `169.254.169.254`, `[::1]`, and a redirect to `127.0.0.1` (resolver and transport injected, no network). `test_job_extract_api.py`: text → fields with `source: "ai"` and no job saved; a field the fake Gemini leaves empty comes back `""`; link with `JobPosting` → `source: "page"` and Gemini not called; link without one → Gemini gets the page text; private link 422; blocked page 422; Gemini timeout 502; Gemini reply not JSON 502; no key 503; empty and both-set 422; 50,001 characters 422; description longer than 20,000 cut to 20,000; call 31 in a day 429 and call 1 the next day 200; 401 without a token.
+- [ ] **Step 2: Run them, watch them fail** — `.\.venv\Scripts\python.exe -m pytest tests/test_job_page.py tests/test_job_extract_api.py -q`. Expected: import errors / 404s.
+- [ ] **Step 3: Implement** the model and migration, the two services and the route. Expected: those tests pass, then the full backend suite.
+- [ ] **Step 4: Frontend tests first** — `JobFill.test.tsx`: text sends `{text}`; a lone link sends `{url}`; non-empty fields fill and empty ones keep the typed value; the two success messages; the error message and kept values; empty box shows the field error and sends nothing. New match page test: filling then Analyse sends the filled values. Run, watch them fail, implement, run the full suite, lint and build.
+- [ ] **Step 5: One live Gemini call** with a fictional job post through the real endpoint on local SQLite, to prove the SDK call and the model name work. Expected: 200 with the fictional title and company.
+- [ ] **Step 6: UI check** — `ui-consistency:adjusting` for the New match region, then `verifying` by a separate agent with one plant at that position; `audit_ui` on the changed files.
+- [ ] **Step 7: Commit**, and add to `docs/deploy.md` that `GEMINI_API_KEY` and `GEMINI_MODEL` must be set on Render for this.
+
 ## Part C: go live
 
 ### Task 11: Deploy to Render, Vercel and Neon
