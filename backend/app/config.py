@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     gemini_model: str = ""
     cors_origins: str = "http://localhost:3000"
     max_upload_mb: int = 5
+    # The public demo account (M3 plan T10); scripts/seed_demo.py builds it.
+    demo_email: str = ""
+    demo_password: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:
