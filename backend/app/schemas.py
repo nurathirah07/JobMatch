@@ -212,3 +212,32 @@ class ApplicationOut(BaseModel):
     job: MatchJobOut
     resume: MatchResumeOut | None
     match: ApplicationMatchOut | None
+
+
+STAGE_ERROR = "Choose one of the five stages."
+
+
+class ApplicationPatchIn(BaseModel):
+    """Only the fields a request sends change (`model_fields_set`); null clears the optional ones."""
+
+    stage: Stage | None = None
+    date_applied: date | None = None
+    contact_name: str | None = None
+    notes: str | None = None
+
+    @field_validator("stage", mode="before")
+    @classmethod
+    def check_stage(cls, value: object) -> object:
+        if value not in {stage.value for stage in Stage}:
+            raise ValueError(STAGE_ERROR)
+        return value
+
+    @field_validator("contact_name")
+    @classmethod
+    def check_contact_name(cls, value: str | None) -> str | None:
+        return _optional(value, 200)
+
+    @field_validator("notes")
+    @classmethod
+    def check_notes(cls, value: str | None) -> str | None:
+        return _optional(value, 5000)

@@ -1,17 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.clock import today
 from app.db import get_db
 from app.deps import get_current_user
-from app.models import Application, MatchResult, User
+from app.models import Application, MatchResult, Stage, User
 from app.routers.match import NOT_FOUND as MATCH_NOT_FOUND
-from app.schemas import ApplicationCreateIn, ApplicationOut
+from app.schemas import ApplicationCreateIn, ApplicationOut, ApplicationPatchIn
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 
 NOT_FOUND = "Application not found."
+FUTURE_DATE = "The date applied cannot be in the future."
+RESPONDED_STAGES = {Stage.interview, Stage.offer}
 
 
 def own_application(db: Session, user: User, application_id: int) -> Application:
@@ -75,6 +79,37 @@ def get_application(
     application_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> Application:
     return own_application(db, user, application_id)
+
+
+@router.patch("/{application_id}", response_model=ApplicationOut)
+def update_application(
+    application_id: int,
+    body: ApplicationPatchIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Application:
+    application = own_application(db, user, application_id)
+    sent = body.model_fields_set
+
+    if "date_applied" in sent and body.date_applied is not None and body.date_applied > today():
+        raise RequestValidationError(
+            [{"loc": ("body", "date_applied"), "msg": FUTURE_DATE, "type": "value_error"}]
+        )
+
+    for field in sent - {"stage"}:
+        setattr(application, field, getattr(body, field))
+
+    if "stage" in sent and body.stage is not None:
+        application.stage = body.stage
+        if body.stage in RESPONDED_STAGES:
+            # Sticky: an application that reached Interview or Offer counts as a response for good.
+            application.responded = True
+        if body.stage == Stage.applied and "date_applied" not in sent and application.date_applied is None:
+            application.date_applied = today()
+
+    db.commit()
+    db.refresh(application)
+    return application
 
 
 @router.delete("/{application_id}", status_code=204)
