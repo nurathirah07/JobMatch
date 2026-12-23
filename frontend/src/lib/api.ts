@@ -53,9 +53,51 @@ function toApiError(status: number, body: unknown): ApiError {
   return new ApiError(status, GENERIC_ERROR);
 }
 
+/** A request still open after this long shows the "Waking the server…" notice (M3 plan G8). */
+export const SLOW_REQUEST_MS = 3000;
+
+type SlowListener = (slow: boolean) => void;
+const slowListeners = new Set<SlowListener>();
+let slowRequests = 0;
+
+/** Hear `true` when a request has been open for SLOW_REQUEST_MS, and `false` once no slow request is left. */
+export function subscribeSlowRequests(listener: SlowListener): () => void {
+  slowListeners.add(listener);
+  return () => {
+    slowListeners.delete(listener);
+  };
+}
+
+function notifySlow(slow: boolean): void {
+  for (const listener of slowListeners) listener(slow);
+}
+
+/** Runs one request, counting it as slow once it passes SLOW_REQUEST_MS. */
+async function trackSlow<T>(request: () => Promise<T>): Promise<T> {
+  let slow = false;
+  const timer = setTimeout(() => {
+    slow = true;
+    slowRequests += 1;
+    if (slowRequests === 1) notifySlow(true);
+  }, SLOW_REQUEST_MS);
+  try {
+    return await request();
+  } finally {
+    clearTimeout(timer);
+    if (slow) {
+      slowRequests -= 1;
+      if (slowRequests === 0) notifySlow(false);
+    }
+  }
+}
+
 export type ApiOptions = { method?: string; json?: unknown; body?: BodyInit };
 
-export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> {
+export function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> {
+  return trackSlow(() => request<T>(path, options));
+}
+
+async function request<T>(path: string, options: ApiOptions): Promise<T> {
   const headers: Record<string, string> = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;

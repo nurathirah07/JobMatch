@@ -1,4 +1,13 @@
-import { ApiError, apiFetch, clearToken, getToken, setToken, setUnauthorizedHandler } from "./api";
+import {
+  ApiError,
+  apiFetch,
+  clearToken,
+  getToken,
+  setToken,
+  setUnauthorizedHandler,
+  SLOW_REQUEST_MS,
+  subscribeSlowRequests,
+} from "./api";
 
 const fetchMock = jest.fn();
 const reply = (status: number, body?: unknown) => ({
@@ -95,4 +104,73 @@ test("network failure gives a friendly error", async () => {
   expect(error).toBeInstanceOf(ApiError);
   expect(error.status).toBe(0);
   expect(error.message).toBe("Cannot reach the server. Check your connection and try again.");
+});
+
+describe("slow requests", () => {
+  let heard: boolean[];
+  let unsubscribe: () => void;
+
+  /** A fetch that answers after `ms` milliseconds of fake time. */
+  const answerAfter = (ms: number, outcome: "ok" | "fail" = "ok") =>
+    new Promise((resolve, reject) => {
+      setTimeout(() => (outcome === "ok" ? resolve(reply(200, {})) : reject(new TypeError("offline"))), ms);
+    });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    heard = [];
+    unsubscribe = subscribeSlowRequests((slow) => heard.push(slow));
+  });
+
+  afterEach(() => {
+    unsubscribe();
+    jest.useRealTimers();
+  });
+
+  test("the threshold is 3 seconds", () => {
+    expect(SLOW_REQUEST_MS).toBe(3000);
+  });
+
+  test("a request slower than 3 seconds reports slow, then not slow when it settles", async () => {
+    fetchMock.mockImplementation(() => answerAfter(5000));
+    const request = apiFetch("/me");
+    await jest.advanceTimersByTimeAsync(2999);
+    expect(heard).toEqual([]);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(heard).toEqual([true]);
+    await jest.advanceTimersByTimeAsync(2000);
+    await request;
+    expect(heard).toEqual([true, false]);
+  });
+
+  test("a request that settles in under 3 seconds never reports", async () => {
+    fetchMock.mockImplementation(() => answerAfter(1000));
+    const request = apiFetch("/me");
+    await jest.advanceTimersByTimeAsync(1000);
+    await request;
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(heard).toEqual([]);
+  });
+
+  test("two slow requests report not slow only after both settle", async () => {
+    fetchMock.mockImplementationOnce(() => answerAfter(4000)).mockImplementationOnce(() => answerAfter(6000));
+    const first = apiFetch("/me");
+    const second = apiFetch("/resumes");
+    await jest.advanceTimersByTimeAsync(3000);
+    expect(heard).toEqual([true]);
+    await jest.advanceTimersByTimeAsync(1000);
+    await first;
+    expect(heard).toEqual([true]);
+    await jest.advanceTimersByTimeAsync(2000);
+    await second;
+    expect(heard).toEqual([true, false]);
+  });
+
+  test("a failed slow request also reports not slow", async () => {
+    fetchMock.mockImplementation(() => answerAfter(4000, "fail"));
+    const request = failure(apiFetch("/me"));
+    await jest.advanceTimersByTimeAsync(4000);
+    expect((await request).status).toBe(0);
+    expect(heard).toEqual([true, false]);
+  });
 });
