@@ -127,13 +127,17 @@ export function ResumeView() {
             ))}
           </ul>
         ) : (
-          <p className="text-muted">No skills found yet. List them under a Skills heading so an ATS can find them.</p>
+          <p className="text-muted">
+            {resume.sections.skills?.trim()
+              ? "No known skills found in your Skills section. Write each skill by its usual name, such as Python or React."
+              : "No skills found yet, because this resume has no Skills section."}
+          </p>
         )}
       </section>
 
       <details className="rounded-card border border-border bg-surface">
-        <summary className="min-h-11 cursor-pointer rounded-card px-6 py-4 text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
-          Full text JobMatch read
+        <summary className="min-h-11 cursor-pointer rounded-card px-6 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
+          <h2 className="inline text-xl font-semibold">Full text JobMatch read</h2>
         </summary>
         <div className="flex flex-col gap-3 border-t border-border px-6 py-5">
           <p className="text-sm text-muted">
