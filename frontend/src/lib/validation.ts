@@ -70,3 +70,17 @@ export function validateJob(values: JobValues): Partial<Record<keyof JobValues, 
     resumeId: values.resumeId ? undefined : "Choose a resume.",
   });
 }
+
+type ApplicationValues = { contact_name: string; notes: string };
+
+function lengthError(value: string, max: number): string | undefined {
+  return value.trim().length > max ? `Use at most ${max} characters.` : undefined;
+}
+
+/** The server's limits for an application's free text (M3 plan Task 2). */
+export function validateApplication(values: ApplicationValues): Partial<Record<keyof ApplicationValues, string>> {
+  return compact({
+    contact_name: lengthError(values.contact_name, 200),
+    notes: lengthError(values.notes, 5000),
+  });
+}

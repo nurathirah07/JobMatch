@@ -4,12 +4,17 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import get_settings
-from app.routers import auth, jobs, match, me, resumes
+from app.routers import applications, auth, jobs, match, me, resumes
 from app.services.skills import warm_up
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
+
+SERVER_ERROR = "Something went wrong. Please try again."
 
 
 def configure_logging() -> None:
@@ -29,6 +34,37 @@ def configure_logging() -> None:
 configure_logging()
 
 
+class CrashAsJson:
+    """Answers a crash with a JSON 500 that the browser can read.
+
+    Without it, the 500 comes from Starlette's outermost layer, outside CORS, so the browser
+    drops it and the page can only say it cannot reach the server.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def tracked(message: Message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, tracked)
+        except Exception:
+            logger.exception("Unhandled error on %s %s", scope["method"], scope["path"])
+            if started:
+                raise
+            await JSONResponse({"detail": SERVER_ERROR}, status_code=500)(scope, receive, send)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # Load spaCy and build the skill matchers before the first request (NFR-01).
@@ -37,6 +73,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="JobMatch API", lifespan=lifespan)
+# Added before CORS, so it sits inside it: CORS adds its header to this 500 too.
+app.add_middleware(CrashAsJson)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -55,3 +93,4 @@ app.include_router(me.router)
 app.include_router(resumes.router)
 app.include_router(jobs.router)
 app.include_router(match.router)
+app.include_router(applications.router)

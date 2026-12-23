@@ -1,4 +1,4 @@
-import { validateJob, validateLogin, validateRegister, validateResumeFile } from "./validation";
+import { validateApplication, validateJob, validateLogin, validateRegister, validateResumeFile } from "./validation";
 
 const ok = { name: "Siti", email: "siti@example.com", password: "secret123", confirmPassword: "secret123" };
 type RegisterCase = [Partial<typeof ok>, keyof typeof ok, string];
@@ -57,4 +57,14 @@ test.each<JobCase>([
   [{ resumeId: "" }, "resumeId", "Choose a resume."],
 ])("job %p gives an error on %s", (change, field, message) => {
   expect(validateJob({ ...job, ...change })).toEqual({ [field]: message });
+});
+
+test("an application's contact and notes keep the server's limits", () => {
+  expect(validateApplication({ contact_name: "Puan Faridah", notes: "x".repeat(5000) })).toEqual({});
+  expect(validateApplication({ contact_name: "", notes: "" })).toEqual({});
+  expect(validateApplication({ contact_name: `  ${"x".repeat(200)}  `, notes: "" })).toEqual({});
+  expect(validateApplication({ contact_name: "x".repeat(201), notes: "x".repeat(5001) })).toEqual({
+    contact_name: "Use at most 200 characters.",
+    notes: "Use at most 5000 characters.",
+  });
 });

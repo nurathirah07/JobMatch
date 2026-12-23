@@ -1,0 +1,92 @@
+[
+  {
+    "title": "Junior Backend Developer",
+    "company": "Kedai Data Sdn Bhd",
+    "location": "Kuala Lumpur",
+    "stage": "interview",
+    "days_ago": 12,
+    "contact_name": "Puan Faridah",
+    "notes": "Technical interview on Thursday. Revise SQL joins and indexes.",
+    "text": "Kedai Data builds stock and sales reports for 300 retail shops across Malaysia. We are hiring a junior backend developer to join a team of five. You will build and maintain APIs in Python with FastAPI, design tables in PostgreSQL, and package services with Docker. Every change goes through Git, and a teammate reads it before it ships. You will work closely with our two frontend developers and our product owner, and you will be on call one week in six with a senior engineer beside you. We expect fresh graduates to know Python well and to have written real SQL. Experience with REST API design is a plus. We offer a laptop, flexible hours and a yearly training budget of RM 3,000."
+  },
+  {
+    "title": "Frontend Developer",
+    "company": "Laman Kreatif Sdn Bhd",
+    "location": "Petaling Jaya",
+    "stage": "applied",
+    "days_ago": 6,
+    "contact_name": null,
+    "notes": null,
+    "text": "Laman Kreatif designs and builds websites for small businesses and non-profits. We are looking for a frontend developer who cares about how pages look and feel on a phone. You will turn designs from Figma into React components written in TypeScript, style them with CSS, and keep the HTML clean and accessible. You will write tests with Jest for anything that holds logic. Our team is six people, and you will pair with a designer every week. A portfolio of two or three sites you built is more important to us than grades. The role is hybrid, three days in our office near the LRT station."
+  },
+  {
+    "title": "Full Stack Developer",
+    "company": "Gerai Digital Sdn Bhd",
+    "location": "Cyberjaya",
+    "stage": "offer",
+    "days_ago": 25,
+    "contact_name": "Encik Hafiz",
+    "notes": "Offer letter received. Reply by Friday.",
+    "text": "Gerai Digital runs an online ordering system for 120 food stalls. We need a full stack developer to work on both the customer web app and the stall owner dashboard. The web app is built with React and the server with Node.js, and both read from PostgreSQL. We deploy with Docker on AWS and keep everything in Git. You will take a feature from an idea to production, talk to stall owners to understand what they need, and fix what breaks. We welcome fresh graduates with a strong final year project. You will get a mentor for your first six months."
+  },
+  {
+    "title": "Data Analyst",
+    "company": "Angka Insight Sdn Bhd",
+    "location": "Kuala Lumpur",
+    "stage": "applied",
+    "days_ago": 9,
+    "contact_name": null,
+    "notes": "Applied through the company site.",
+    "text": "Angka Insight helps insurance and retail clients understand their customers. As a data analyst you will pull data with SQL, clean and explore it in Python, and build dashboards in Power BI that managers read every Monday. You should be comfortable with Excel for quick checks and with basic statistics such as averages, spread and simple tests. You will present your findings to clients, so clear writing matters. Degree in computer science, statistics or a related field. Fresh graduates are welcome to apply."
+  },
+  {
+    "title": "DevOps Engineer",
+    "company": "Awan Teknologi Sdn Bhd",
+    "location": "Kuala Lumpur",
+    "stage": "saved",
+    "days_ago": 2,
+    "contact_name": null,
+    "notes": null,
+    "text": "Awan Teknologi hosts payment and booking systems for banks and airlines in the region. Our DevOps engineers keep more than 200 services running. You will manage clusters on Kubernetes, describe our cloud on AWS with Terraform, and improve our CI/CD pipelines so teams can ship several times a day. You should know Linux well and be at ease on the command line. Experience with Docker is required, and on-call duty is shared across the team. We prefer candidates with one or two years of experience, but a strong graduate with a home lab may also fit."
+  },
+  {
+    "title": "Mobile Developer",
+    "company": "Aplikasi Rakyat Sdn Bhd",
+    "location": "George Town, Penang",
+    "stage": "saved",
+    "days_ago": 1,
+    "contact_name": null,
+    "notes": "Ask a senior about the Penang cost of living first.",
+    "text": "Aplikasi Rakyat makes apps that help people pay bills and top up prepaid plans. We are growing our mobile team and want a developer who enjoys building for Android. Our main app is written in Kotlin, and our newer apps use Flutter. We store user data in Firebase and track every change in Git. You will build new screens, fix crashes reported by users, and help us keep the app fast on low-cost phones. A published app on the Play Store, even a small one, will make your application stand out."
+  },
+  {
+    "title": "Software Engineer, Graduate Programme",
+    "company": "Sistem Jaya Berhad",
+    "location": "Kuala Lumpur",
+    "stage": "rejected",
+    "days_ago": 30,
+    "contact_name": "Ms Lee",
+    "notes": "Rejected after the second interview. Ask for feedback.",
+    "text": "The Sistem Jaya graduate programme takes twelve fresh graduates each year into our core banking team. Over eighteen months you will rotate through three squads. Our services are written in Java with Spring Boot and store data in SQL databases. Teams work in two-week sprints and use Git for every change. You will get classroom training in your first month, then join a squad with a buddy. We look for strong fundamentals, a curious mind and a degree in computer science or software engineering with good results."
+  },
+  {
+    "title": "QA Engineer",
+    "company": "Ujian Pintar Sdn Bhd",
+    "location": "Shah Alam",
+    "stage": "interview",
+    "days_ago": 15,
+    "contact_name": "Encik Danial",
+    "notes": "Online test passed. Panel interview next week.",
+    "text": "Ujian Pintar tests web and mobile apps for e-commerce companies. As a QA engineer you will write test plans, run them, and turn the repeated ones into automated tests with Selenium and Python. You will log bugs in Jira with clear steps to reproduce them and check fixes before each release. Some tests need data set up through SQL. We train new joiners on our own framework, so the right attitude matters more than years of experience. Fresh graduates who like finding what breaks are welcome."
+  },
+  {
+    "title": "Junior Web Developer",
+    "company": "Teras Web Sdn Bhd",
+    "location": "Johor Bahru",
+    "stage": "applied",
+    "days_ago": 4,
+    "contact_name": null,
+    "notes": null,
+    "text": "Teras Web builds and looks after websites for hotels and travel agents in Johor and Singapore. You will build pages with HTML, CSS and JavaScript, add features to sites written in PHP with MySQL, and update themes in WordPress. Most work comes in small tickets, so you will often finish two or three in a day. You will learn to talk to clients over video calls and to estimate how long a change takes. We are a team of eight, and we finish at six."
+  }
+]

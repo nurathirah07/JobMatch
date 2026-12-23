@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import get_current_user
-from app.models import JobDescription, MatchResult, Resume, User
+from app.models import Application, JobDescription, MatchResult, Resume, User
 from app.routers.jobs import own_job
 from app.routers.resumes import own_resume
 from app.schemas import MatchIn, MatchJobOut, MatchOut, MatchResumeOut
@@ -18,7 +18,7 @@ NO_SKILLS_WARNING = (
 )
 
 
-def _match_out(match: MatchResult, resume: Resume, job: JobDescription) -> MatchOut:
+def _match_out(db: Session, match: MatchResult, resume: Resume, job: JobDescription) -> MatchOut:
     return MatchOut(
         id=match.id,
         total_score=match.total_score,
@@ -32,6 +32,9 @@ def _match_out(match: MatchResult, resume: Resume, job: JobDescription) -> Match
         job=MatchJobOut.model_validate(job),
         warning=NO_SKILLS_WARNING if match.keyword_score is None else None,
         created_at=match.created_at,
+        application_id=db.scalar(
+            select(Application.id).where(Application.job_id == match.job_id, Application.user_id == match.user_id)
+        ),
     )
 
 
@@ -55,7 +58,7 @@ def create_match(body: MatchIn, user: User = Depends(get_current_user), db: Sess
     db.add(match)
     db.commit()
     db.refresh(match)
-    return _match_out(match, resume, job)
+    return _match_out(db, match, resume, job)
 
 
 @router.get("/{match_id}", response_model=MatchOut)
@@ -66,4 +69,4 @@ def get_match(match_id: int, user: User = Depends(get_current_user), db: Session
     # Both exist: deleting a resume or job deletes its matches (roadmap G6).
     resume = db.get(Resume, match.resume_id)
     job = db.get(JobDescription, match.job_id)
-    return _match_out(match, resume, job)
+    return _match_out(db, match, resume, job)

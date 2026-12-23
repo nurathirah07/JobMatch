@@ -1,0 +1,19 @@
+Aina Rahman
+Junior Software Developer
+
+Skills
+Python, JavaScript, React, Node.js, SQL, PostgreSQL, Git, HTML, CSS, FastAPI, Docker
+
+Education
+Bachelor of Computer Science (Software Engineering), Universiti Teknologi Contoh, 2022 to 2026
+Final year project: a timetable planner for student clubs, graded A.
+
+Experience
+Software Developer Intern, Kedai Data Sdn Bhd, Kuala Lumpur, March to August 2025
+- Built REST API endpoints in FastAPI for an internal stock report used by 40 staff.
+- Wrote SQL queries in PostgreSQL that cut a monthly report from 20 minutes to 2.
+- Fixed bugs in a React dashboard and wrote tests for the fixes.
+
+Projects
+Club Timetable Planner: a React and Node.js web app that lets 12 student clubs book rooms without clashes.
+Kopi Order Bot: a Python script that collects group coffee orders from a shared form and totals them.

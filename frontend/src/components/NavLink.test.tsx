@@ -36,3 +36,20 @@ test.each([
   if (expected) expect(link).toHaveAttribute("aria-current", expected);
   else expect(link).not.toHaveAttribute("aria-current");
 });
+
+test.each([
+  ["/tracker", "page"],
+  ["/applications/3", "page"],
+  ["/applications-archive", null],
+  ["/resumes", null],
+])("on %s the Tracker link, which owns the /applications section, has aria-current %s", (path, expected) => {
+  mockPath = path;
+  render(
+    <NavLink href="/tracker" section="/applications">
+      Tracker
+    </NavLink>,
+  );
+  const link = screen.getByRole("link", { name: "Tracker" });
+  if (expected) expect(link).toHaveAttribute("aria-current", expected);
+  else expect(link).not.toHaveAttribute("aria-current");
+});

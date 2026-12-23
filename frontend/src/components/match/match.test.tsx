@@ -1,7 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { ApiError } from "@/lib/api";
-import { getMatch } from "@/lib/endpoints";
+import { createApplication, getMatch } from "@/lib/endpoints";
 import type { Match } from "@/lib/types";
 
 import { MatchResult } from "./MatchResult";
@@ -17,9 +17,11 @@ jest.mock("next/navigation", () => ({
 }));
 jest.mock("@/lib/endpoints", () => ({
   getMatch: jest.fn(),
+  createApplication: jest.fn(),
 }));
 
 const mockGetMatch = getMatch as jest.MockedFunction<typeof getMatch>;
+const mockCreateApplication = createApplication as jest.MockedFunction<typeof createApplication>;
 
 const MATCH: Match = {
   id: 5,
@@ -33,12 +35,14 @@ const MATCH: Match = {
   resume: { id: 4, label: "Siti CV 2026" },
   job: { id: 9, title: "Junior Backend Developer", company: "Kedai Data", location: "Kuala Lumpur", url: null },
   warning: null,
+  application_id: null,
   created_at: "2026-12-23T08:00:00Z",
 };
 
 beforeEach(() => {
   mockId = "5";
   mockGetMatch.mockReset();
+  mockCreateApplication.mockReset();
 });
 
 test("ScoreLine labels the score and puts the marker at the score", () => {
@@ -149,4 +153,47 @@ test("ScoreBreakdown is a section named by its caption", () => {
   render(<ScoreBreakdown match={MATCH} />);
 
   expect(screen.getByRole("region", { name: "How the score is made" })).toBeVisible();
+});
+
+const SAVED = {
+  id: 7,
+  stage: "saved" as const,
+  responded: false,
+  date_applied: null,
+  follow_up_date: null,
+  contact_name: null,
+  notes: null,
+  updated_at: "2026-12-23T08:05:00Z",
+  job: MATCH.job,
+  resume: MATCH.resume,
+  match: { id: 5, total_score: 72 },
+};
+
+test("Save as application saves once and links to the application", async () => {
+  mockGetMatch.mockResolvedValue(MATCH);
+  mockCreateApplication.mockResolvedValue(SAVED);
+  render(<MatchResult />);
+  const button = await screen.findByRole("button", { name: "Save as application" });
+  fireEvent.click(button);
+  expect(mockCreateApplication).toHaveBeenCalledTimes(1);
+  expect(mockCreateApplication).toHaveBeenCalledWith(5);
+  expect(await screen.findByText("Saved to your tracker.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "View application" })).toHaveAttribute("href", "/applications/7");
+  expect(screen.queryByRole("button", { name: "Save as application" })).not.toBeInTheDocument();
+});
+
+test("a saved match shows View application instead of the button", async () => {
+  mockGetMatch.mockResolvedValue({ ...MATCH, application_id: 7 });
+  render(<MatchResult />);
+  expect(await screen.findByRole("link", { name: "View application" })).toHaveAttribute("href", "/applications/7");
+  expect(screen.queryByRole("button", { name: "Save as application" })).not.toBeInTheDocument();
+});
+
+test("a failed save shows the error and keeps the button", async () => {
+  mockGetMatch.mockResolvedValue(MATCH);
+  mockCreateApplication.mockRejectedValue(new ApiError(0, "Cannot reach the server. Check your connection and try again."));
+  render(<MatchResult />);
+  fireEvent.click(await screen.findByRole("button", { name: "Save as application" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Cannot reach the server. Check your connection and try again.");
+  expect(screen.getByRole("button", { name: "Save as application" })).toBeEnabled();
 });

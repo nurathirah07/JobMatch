@@ -1,9 +1,10 @@
-import { useId, type SelectHTMLAttributes } from "react";
+import { useId, type ReactNode, type Ref, type SelectHTMLAttributes } from "react";
 
 import { CONTROL_CLASS, FIELD_ERROR_CLASS, FIELD_LABEL_CLASS } from "./TextField";
 
 export type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & {
-  label: string;
+  label: ReactNode;
+  ref?: Ref<HTMLSelectElement>;
   error?: string;
   options: { value: string; label: string }[];
 };

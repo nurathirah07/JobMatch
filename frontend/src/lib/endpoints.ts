@@ -1,5 +1,5 @@
 import { apiFetch, setToken } from "./api";
-import type { Job, JobInput, Match, Resume, ResumeDetail, User } from "./types";
+import type { Application, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ResumeDetail, User } from "./types";
 
 export async function login(email: string, password: string): Promise<void> {
   const body = new URLSearchParams({ username: email, password });
@@ -38,10 +38,36 @@ export function createJob(input: JobInput): Promise<Job> {
   return apiFetch<Job>("/jobs", { method: "POST", json: input });
 }
 
+/** Fills in a job from a pasted post or one link to it (M3 Task 12). */
+export function extractJob(input: { text: string } | { url: string }): Promise<JobExtract> {
+  return apiFetch<JobExtract>("/jobs/extract", { method: "POST", json: input, slowByDesign: true });
+}
+
 export function createMatch(resumeId: number, jobId: number): Promise<Match> {
   return apiFetch<Match>("/match", { method: "POST", json: { resume_id: resumeId, job_id: jobId } });
 }
 
 export function getMatch(id: number): Promise<Match> {
   return apiFetch<Match>(`/match/${id}`);
+}
+
+export function listApplications(): Promise<Application[]> {
+  return apiFetch<Application[]>("/applications");
+}
+
+export function getApplication(id: number): Promise<Application> {
+  return apiFetch<Application>(`/applications/${id}`);
+}
+
+/** Saving a job that already has an application returns that application. */
+export function createApplication(matchId: number): Promise<Application> {
+  return apiFetch<Application>("/applications", { method: "POST", json: { match_id: matchId } });
+}
+
+export function updateApplication(id: number, patch: ApplicationPatch): Promise<Application> {
+  return apiFetch<Application>(`/applications/${id}`, { method: "PATCH", json: patch });
+}
+
+export function deleteApplication(id: number): Promise<void> {
+  return apiFetch<void>(`/applications/${id}`, { method: "DELETE" });
 }

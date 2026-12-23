@@ -1,8 +1,10 @@
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+from app.models import Stage
 
 MAX_PASSWORD_BYTES = 72  # bcrypt ignores or rejects anything longer
 
@@ -146,6 +148,49 @@ class JobOut(BaseModel):
     created_at: UtcDatetime
 
 
+MAX_PASTE = 50_000
+MAX_LINK = 2_000
+EXTRACT_EMPTY = "Paste the job post or its link."
+
+
+class JobExtractIn(BaseModel):
+    """A pasted job post or one link to it; exactly one of the two."""
+
+    text: str | None = None
+    url: str | None = None
+
+    @field_validator("text")
+    @classmethod
+    def check_text(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if len(value) > MAX_PASTE:
+            raise ValueError("Paste at most 50,000 characters.")
+        return value or None
+
+    @field_validator("url")
+    @classmethod
+    def check_url(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if value and (len(value) > MAX_LINK or not URL_PATTERN.match(value)):
+            raise ValueError("Enter a link that starts with http:// or https://.")
+        return value or None
+
+    @model_validator(mode="after")
+    def one_of_text_or_url(self) -> "JobExtractIn":
+        if (self.text is None) == (self.url is None):
+            raise ValueError(EXTRACT_EMPTY)
+        return self
+
+
+class JobExtractOut(BaseModel):
+    title: str
+    company: str
+    location: str
+    url: str
+    description: str
+    source: Literal["page", "ai"]
+
+
 class MatchIn(BaseModel):
     resume_id: int
     job_id: int
@@ -181,3 +226,61 @@ class MatchOut(BaseModel):
     job: MatchJobOut
     warning: str | None
     created_at: UtcDatetime
+    # The application saved for this match's job, if any.
+    application_id: int | None
+
+
+class ApplicationCreateIn(BaseModel):
+    match_id: int
+
+
+class ApplicationMatchOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    total_score: int
+
+
+class ApplicationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    stage: Stage
+    responded: bool
+    date_applied: date | None
+    follow_up_date: date | None
+    contact_name: str | None
+    notes: str | None
+    updated_at: UtcDatetime
+    job: MatchJobOut
+    resume: MatchResumeOut | None
+    match: ApplicationMatchOut | None
+
+
+STAGE_ERROR = "Choose one of the five stages."
+
+
+class ApplicationPatchIn(BaseModel):
+    """Only the fields a request sends change (`model_fields_set`); null clears the optional ones."""
+
+    stage: Stage | None = None
+    date_applied: date | None = None
+    contact_name: str | None = None
+    notes: str | None = None
+
+    @field_validator("stage", mode="before")
+    @classmethod
+    def check_stage(cls, value: object) -> object:
+        if value not in {stage.value for stage in Stage}:
+            raise ValueError(STAGE_ERROR)
+        return value
+
+    @field_validator("contact_name")
+    @classmethod
+    def check_contact_name(cls, value: str | None) -> str | None:
+        return _optional(value, 200)
+
+    @field_validator("notes")
+    @classmethod
+    def check_notes(cls, value: str | None) -> str | None:
+        return _optional(value, 5000)
