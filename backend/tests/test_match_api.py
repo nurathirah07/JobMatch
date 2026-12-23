@@ -1,5 +1,6 @@
 import time
 
+from app.models import Resume
 from tests.fixture_files import text_pdf
 from tests.test_resumes_api import upload
 
@@ -116,3 +117,18 @@ def test_match_on_two_page_resume_is_under_3_seconds(client, make_user):
     assert response.status_code == 201
     assert response.json()["sections_found"] == ["skills", "education", "experience", "projects"]
     assert elapsed < 3.0
+
+
+def test_match_works_for_a_resume_stored_without_skills(client, make_user, db_session):
+    # A resume uploaded before M2 has skills = []; matching extracts them again (plan R4).
+    user = make_user()
+    resume_id = upload(client, user).json()["id"]
+    db_session.get(Resume, resume_id).skills = []
+    db_session.commit()
+    job_id = make_job(client, user)["id"]
+
+    response = make_match(client, user, resume_id, job_id)
+
+    assert response.status_code == 201
+    assert "Python" in response.json()["matched"]
+    assert "Kubernetes" in response.json()["missing"]

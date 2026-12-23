@@ -54,3 +54,28 @@ def test_no_alias_belongs_to_two_skills():
 
 def test_categories_are_known():
     assert {skill.category for skill in load_skills()} <= CATEGORIES
+
+
+def test_mixed_case_dotted_names():
+    assert extract_skills("Node.JS, Next.JS and React.JS") == ["Next.js", "Node.js", "React"]
+
+
+def test_all_caps_aliases_need_exact_case():
+    assert extract_skills("Work with the rest of the team. Rest breaks provided. A 500 ml bottle.") == []
+    assert extract_skills("Built REST services and ML models") == ["Machine Learning", "REST API"]
+
+
+def test_common_word_aliases_are_not_skills():
+    assert extract_skills("Apache Superset dashboards, a lambda in Python, an unreal deadline, sap green") == ["Python"]
+
+
+def test_one_letter_skill_ending_a_list():
+    assert extract_skills("Proficient in Python or R.") == ["Python", "R"]
+    assert extract_skills("Java, Python, C.") == ["C", "Java", "Python"]
+    assert extract_skills("Supervisor: R. Kumar") == []
+
+
+def test_glued_bullets_and_separators():
+    assert extract_skills("•Python •Docker ▪Git") == ["Docker", "Git", "Python"]
+    assert extract_skills("Python;Java;SQL") == ["Java", "Python", "SQL"]
+    assert extract_skills("SQL(PostgreSQL)") == ["PostgreSQL", "SQL"]

@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -9,6 +10,23 @@ from app.routers import auth, jobs, match, me, resumes
 from app.services.skills import warm_up
 
 settings = get_settings()
+
+
+def configure_logging() -> None:
+    """Print the app's INFO lines, such as each match's part scores for the M5 evaluation.
+
+    Uvicorn's default logging config only sets up its own loggers, so without
+    this the "app" loggers stay at WARNING and their INFO lines are dropped.
+    """
+    logger = logging.getLogger("app")
+    if not logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s - %(message)s"))
+        logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+
+
+configure_logging()
 
 
 @asynccontextmanager
