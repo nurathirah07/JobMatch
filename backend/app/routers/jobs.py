@@ -2,7 +2,7 @@ from collections.abc import Callable
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -64,14 +64,22 @@ GEMINI_FAILED = "Could not fill in the details just now. Type them in, or try ag
 def _count_extract(db: Session, user: User) -> None:
     """Counts this call against the user's 30 a day (Malaysia days), or refuses it."""
     day = today()
+    todays = (ExtractUsage.user_id == user.id, ExtractUsage.day == day)
     for attempt in range(2):
-        usage = db.scalar(select(ExtractUsage).where(ExtractUsage.user_id == user.id, ExtractUsage.day == day))
-        if usage is None:
-            usage = ExtractUsage(user_id=user.id, day=day, count=0)
-            db.add(usage)
-        if usage.count >= DAILY_EXTRACTS:
+        # One statement reads and adds, so calls made at the same moment cannot both count once.
+        counted = db.execute(
+            update(ExtractUsage)
+            .where(*todays, ExtractUsage.count < DAILY_EXTRACTS)
+            .values(count=ExtractUsage.count + 1)
+            .returning(ExtractUsage.count)
+        ).scalar_one_or_none()
+        if counted is not None:
+            db.commit()
+            return
+        if db.scalar(select(ExtractUsage.id).where(*todays)) is not None:
+            db.rollback()
             raise HTTPException(status_code=429, detail=TOO_MANY)
-        usage.count += 1
+        db.add(ExtractUsage(user_id=user.id, day=day, count=1))
         try:
             db.commit()
             return
