@@ -52,6 +52,8 @@ These are made so work can start. Change any of them before M1 begins.
 | D7 | Do not keep uploaded files. Store only `file_name`, `raw_text`, `sections`, `skills` and the ATS report. | No file storage service is needed, and less personal data is held (PDPA). |
 | D8 | TypeScript for the frontend. | Same JavaScript ecosystem the spec names, and recruiters look for it. Use `--js` instead of `--ts` in setup if you prefer plain JavaScript. |
 | D9 | Load spaCy once at startup with `disable=["parser", "ner"]`. | Loading the model takes seconds; loading it per request would break the 3-second target. |
+| D10 | Added Dec 23: paste the whole job post and let Gemini fill in the job fields (M4). | Typing title, company, location and link for every job is slow. Job sites give job seekers no API to read their jobs, and the spec rules out scraping, so one paste is the fastest input that works for every site. |
+| D11 | Added Dec 23: the Chrome extension (FR-22) saves the open job post and runs the match in one click (M7). It reads the page's `JobPosting` data and falls back to D10 for pages without it. | One click per job, and only on the page the user is viewing, so it stays inside the spec's "no bulk scraping" line. |
 
 ## 2. Spec gaps and their fixes
 
@@ -185,7 +187,7 @@ Start these now; they run alongside the coding.
 | Test fixture files | M1 | A 1-page text PDF, a 2-page text PDF, a DOCX, a scanned PDF (print a page to an image, then to PDF), a two-column template PDF, a PDF with a table, a file over 5 MB, a `.txt` file renamed to `.pdf`, and a password-protected PDF. Use only fictional people. |
 | Wireframes for Match Result and Tracker, at 360 px and desktop | M2, M3 | On paper or in Figma. These two pages carry the demo. |
 | Demo persona: a fictional fresh graduate's resume and 8–10 applications across all five stages | M3 | Makes the dashboard and tracker look real in screenshots. |
-| Privacy note text | M4 | What is stored, that bullets go to Google Gemini, and how to delete everything. |
+| Privacy note text | M4 | What is stored, that bullets and pasted job posts go to Google Gemini, and how to delete everything. |
 | Weekly time budget | Now | Estimate: "3 weeks of focused work" means about 25–30 hours a week. With less time, move the dates and keep the order. |
 
 ## 5. Milestones
@@ -256,16 +258,17 @@ Done when: someone with only the Vercel link can log in as the demo user, analys
 
 ### M4: Should items (Week 4: Jan 18–24)
 
-Requirements: FR-03, FR-06, FR-11 (page part), FR-12, FR-17, FR-18, FR-19, NFR-05.
+Requirements: FR-03, FR-06, FR-11 (page part), FR-12, FR-17, FR-18, FR-19, NFR-05, and D10 (job autofill).
 
 - [ ] `PUT /me`, `DELETE /me`. Settings page with profile, target role, privacy note, and delete account (the user types their email to confirm).
 - [ ] `PATCH /resumes/{id}` to rename and set the default. Allow one default per user with a partial unique index on `(user_id) WHERE is_default`, which works on SQLite and Postgres.
 - [ ] Score breakdown on Match Result.
 - [ ] `services/suggestions.py` and `POST /match/{id}/suggestions`. Send only experience and project bullets and the missing skills (G9). Ask Gemini for JSON: `[{original, rewritten, added_keywords}]`. Put the spec's honesty rule in the prompt word for word. Time out after 15 seconds. On failure return 502 with a friendly message; the match result still shows. Save the result in `match_results.suggestions`. Allow 10 requests per user per day, to protect the free quota.
+- [ ] Job autofill (D10): `services/job_extract.py` and `POST /jobs/extract`, body `{text}` of up to 20,000 characters. Ask Gemini for JSON `{title, company, location, url, description}`. The prompt says to copy only what the text states, leave a field empty when the post does not say it, and never guess. `description` is the job post itself, without the site's menus, footers and "similar jobs". Nothing is saved: the endpoint only returns the fields. Send only the pasted text, never resume data. Time out after 15 seconds; on failure return 502 with a friendly message, and the form keeps what the user typed. Allow 30 requests per user per day. On New match, add a "Paste the whole job post" box with a "Fill in the details" button above the fields. The filled fields stay editable, and the user checks them before pressing Analyse.
 - [ ] Follow-up date on Application Detail. The dashboard lists follow-ups due from today to today + 3 days, counting dates in Asia/Kuala_Lumpur time.
 - [ ] `GET /applications?stage=&company=&from=&to=`, with a search and filter bar on Tracker.
 - [ ] `GET /stats`: totals per stage, response rate (G3), average match score. Dashboard page, with an empty state for new users.
-- [ ] Tests: suggestions with Gemini mocked (success, timeout, invalid JSON); stats on a fixed set of applications; account delete leaves no rows behind (Review Focus 4).
+- [ ] Tests: suggestions with Gemini mocked (success, timeout, invalid JSON); job autofill with Gemini mocked (success, a field the post does not state comes back empty, timeout, invalid JSON, text over 20,000 characters gives 422); stats on a fixed set of applications; account delete leaves no rows behind (Review Focus 4).
 
 ### M5: Could items and quality (Week 5: Jan 25–31)
 
@@ -282,7 +285,16 @@ Requirements: FR-13, FR-20, FR-21, and checks for NFR-01, NFR-06, NFR-08, NFR-09
 - [ ] README: problem, features, architecture diagram, screenshots, setup in under 10 steps, the evaluation write-up, live links, and the demo login.
 - [ ] A 60–90 second demo video: upload → analyse → suggestions → save → drag to Interview → dashboard.
 - [ ] Portfolio card, and the resume bullets with the real "X of 20".
-- [ ] Optional, after M6: the Chrome extension (FR-22). It needs a CORS rule for the extension's origin and a login inside the popup.
+### M7: Chrome extension (optional, after M6)
+
+Requirements: FR-22, D11.
+
+- [ ] Manifest V3 extension in `extension/`, with only the `activeTab`, `scripting` and `storage` permissions and no host permissions, so it can read only the tab the user clicks it on.
+- [ ] On click, read the page's `<script type="application/ld+json">` blocks and take the first `JobPosting`: `title`, `hiringOrganization.name`, the `jobLocation` address, `description` (HTML turned into text) and the page URL. A page without one sends the user's selected text, or else the page's visible text cut to 20,000 characters, to `POST /jobs/extract` (D10).
+- [ ] Popup: log in with `POST /auth/login` and keep the token in `chrome.storage.local`; pick a resume (`GET /resumes`, the default selected); show the fields for a quick check; "Save and match" calls `POST /jobs`, `POST /match` and `POST /applications` with stage `saved`, then shows the score and a link to the Match Result page.
+- [ ] Backend: add `chrome-extension://<extension id>` to `CORS_ORIGINS`. Fix the extension ID with a `key` in `manifest.json`, so the unpacked and the Chrome Web Store builds share one origin.
+- [ ] Tests: JSON-LD reading on saved copies of three job pages (one with `JobPosting`, one with several JSON-LD blocks, one with none), and the popup's save flow with the API mocked.
+- [ ] Load it unpacked for the demo; publishing to the Chrome Web Store is optional (section 3.2).
 
 ## 6. Next step
 

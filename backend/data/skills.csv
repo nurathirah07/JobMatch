@@ -1,0 +1,363 @@
+name,aliases,category,exact_case
+JavaScript,JS|ECMAScript|ES6,language,
+TypeScript,TS,language,
+Python,Python3|Python 3,language,
+Java,Java 8|Java 11|Java 17,language,
+C,,language,yes
+C++,CPP,language,
+C#,CSharp|C Sharp,language,
+Objective-C,ObjC,language,
+Go,Golang,language,yes
+R,,language,yes
+Kotlin,,language,
+Swift,,language,yes
+Rust,,language,yes
+Ruby,,language,yes
+PHP,PHP 8,language,
+Perl,,language,
+Scala,,language,
+Dart,,language,yes
+Lua,,language,
+Haskell,,language,
+Elixir,,language,yes
+Erlang,,language,
+Clojure,,language,
+F#,FSharp,language,
+MATLAB,,language,
+Julia,,language,yes
+Groovy,,language,yes
+Visual Basic,VB|VB.NET,language,
+VBA,Excel VBA,language,
+Assembly,Assembly Language|x86 Assembly,language,yes
+COBOL,,language,
+Fortran,,language,
+Pascal,Delphi,language,yes
+Prolog,,language,
+Lisp,Common Lisp,language,
+Solidity,,language,
+SQL,Structured Query Language,database,
+PL/SQL,PLSQL,database,
+T-SQL,TSQL|Transact-SQL,database,
+Bash,Bash Scripting,devops,yes
+Shell Scripting,Shell Script|Shell Scripts,devops,
+PowerShell,,devops,
+HTML,HTML5,frontend,
+CSS,CSS3,frontend,
+React,ReactJS|React.js,frontend,
+Next.js,NextJS|Next JS,frontend,
+Vue.js,Vue|VueJS|Vue 3,frontend,
+Nuxt.js,Nuxt|NuxtJS,frontend,
+Angular,AngularJS|Angular 2+,frontend,
+Svelte,SvelteKit,frontend,
+Redux,Redux Toolkit,frontend,
+jQuery,,frontend,
+Bootstrap,Bootstrap 5,frontend,yes
+Tailwind CSS,Tailwind|TailwindCSS,frontend,
+Sass,SCSS,frontend,yes
+Less,Less CSS,frontend,yes
+Material UI,MUI|Material-UI,frontend,
+Chakra UI,,frontend,
+Ant Design,AntD,frontend,
+Ember.js,EmberJS,frontend,
+Backbone.js,BackboneJS,frontend,
+Three.js,ThreeJS,frontend,
+D3.js,D3,frontend,
+Chart.js,ChartJS,frontend,
+Gatsby,GatsbyJS,frontend,yes
+Remix,Remix Run,frontend,yes
+Astro,,frontend,yes
+HTMX,,frontend,
+Web Components,,frontend,
+PWA,Progressive Web App|Progressive Web Apps,frontend,
+Storybook,,frontend,
+Zustand,,frontend,
+React Query,TanStack Query,frontend,
+Framer Motion,,frontend,
+GSAP,GreenSock,frontend,
+Alpine.js,AlpineJS,frontend,
+Qwik,,frontend,
+SolidJS,Solid.js,frontend,
+shadcn/ui,shadcn,frontend,
+Webpack,,tool,
+Vite,Vite.js,tool,yes
+Babel,,tool,yes
+ESLint,,tool,
+npm,,tool,
+Yarn,,tool,yes
+Node.js,NodeJS|Node JS,backend,
+Express,Express.js|ExpressJS,backend,yes
+NestJS,Nest.js,backend,
+Django,Django REST Framework|DRF,backend,
+Flask,,backend,yes
+FastAPI,,backend,
+Spring Boot,SpringBoot,backend,
+Spring,Spring Framework|Spring MVC,backend,yes
+Laravel,,backend,
+Symfony,,backend,
+CodeIgniter,,backend,
+Ruby on Rails,Rails|RoR,backend,
+.NET,dotnet|.NET Core|ASP.NET|ASP.NET Core,backend,
+Hibernate,,backend,yes
+GraphQL,,backend,
+REST API,REST|RESTful|RESTful API|REST APIs|RESTful APIs,backend,
+gRPC,,backend,
+SOAP,SOAP API,backend,yes
+RabbitMQ,,backend,
+Kafka,Apache Kafka,backend,
+Celery,,backend,yes
+JWT,JSON Web Token|JSON Web Tokens,backend,
+OAuth,OAuth 2.0|OAuth2,backend,
+WebSockets,WebSocket,backend,
+Socket.IO,SocketIO,backend,
+Prisma,,backend,yes
+Sequelize,,backend,
+TypeORM,,backend,
+SQLAlchemy,,backend,
+Mongoose,,backend,yes
+Strapi,,backend,
+Deno,,backend,
+Bun,,backend,yes
+Phoenix,Phoenix Framework,backend,yes
+Koa,Koa.js,backend,yes
+Java EE,Jakarta EE|J2EE,backend,
+JSP,JavaServer Pages,backend,
+Maven,Apache Maven,tool,yes
+Gradle,,tool,
+Composer,,tool,yes
+Apache Ant,,tool,
+Nginx,,devops,
+Apache HTTP Server,,devops,
+Android,Android Development,mobile,
+iOS,iOS Development,mobile,
+React Native,,mobile,
+Flutter,,mobile,yes
+SwiftUI,,mobile,
+Jetpack Compose,,mobile,
+Xamarin,,mobile,
+Ionic,Ionic Framework,mobile,yes
+Expo,,mobile,yes
+Cordova,Apache Cordova,mobile,
+Mobile App Development,Mobile Development|Mobile Apps,mobile,
+MySQL,,database,
+PostgreSQL,Postgres|psql,database,
+SQLite,,database,
+Oracle,Oracle Database|Oracle DB,database,yes
+Microsoft SQL Server,SQL Server|MSSQL|MS SQL,database,
+MongoDB,Mongo,database,
+Redis,,database,
+Cassandra,Apache Cassandra,database,yes
+DynamoDB,Amazon DynamoDB,database,
+Firebase,,database,
+Firestore,Cloud Firestore,database,
+Elasticsearch,Elastic Search|ELK Stack|ELK,database,
+MariaDB,,database,
+Neo4j,,database,
+Supabase,,database,
+CouchDB,,database,
+InfluxDB,,database,
+Snowflake,,database,yes
+BigQuery,Google BigQuery,database,
+Redshift,Amazon Redshift,database,yes
+NoSQL,,database,
+Database Design,Database Modelling|Database Modeling,database,
+Stored Procedures,Stored Procedure,database,
+Machine Learning,ML,data,
+Deep Learning,,data,
+Artificial Intelligence,AI,data,
+Generative AI,GenAI|Gen AI,data,
+LLM,LLMs|Large Language Models|Large Language Model,data,
+Prompt Engineering,,data,
+LangChain,,data,
+Data Analysis,Data Analytics|Data Analyst,data,
+Data Science,Data Scientist,data,
+Data Visualization,Data Visualisation,data,
+Data Engineering,Data Engineer,data,
+Data Modeling,Data Modelling,data,
+Data Mining,,data,
+Data Warehousing,Data Warehouse,data,
+Big Data,,data,
+ETL,ELT|Extract Transform Load,data,
+Statistics,Statistical Analysis,data,
+NLP,Natural Language Processing,data,
+Computer Vision,,data,
+scikit-learn,sklearn|scikit learn,data,
+TensorFlow,,data,
+PyTorch,,data,
+Keras,,data,
+pandas,,data,
+NumPy,,data,
+Matplotlib,,data,
+Seaborn,,data,
+Jupyter,Jupyter Notebook|Jupyter Notebooks,data,
+OpenCV,,data,
+spaCy,,data,
+NLTK,,data,
+Hugging Face,HuggingFace,data,
+Power BI,PowerBI|Microsoft Power BI,data,
+Tableau,,data,
+Looker,Looker Studio,data,yes
+Spark,Apache Spark|PySpark,data,yes
+Hadoop,Apache Hadoop,data,
+Hive,Apache Hive,data,yes
+Airflow,Apache Airflow,data,yes
+dbt,,data,
+Google Analytics,GA4,data,
+A/B Testing,AB Testing|Split Testing,data,
+MLOps,,data,
+MLflow,,data,
+AWS,Amazon Web Services,cloud,
+Azure,Microsoft Azure,cloud,
+GCP,Google Cloud|Google Cloud Platform,cloud,
+AWS Lambda,,cloud,
+Amazon EC2,EC2|AWS EC2,cloud,
+Amazon S3,S3|AWS S3,cloud,
+Heroku,,cloud,
+Vercel,,cloud,
+Netlify,,cloud,
+Render,,cloud,yes
+DigitalOcean,Digital Ocean,cloud,
+Cloudflare,,cloud,
+Serverless,Serverless Framework,cloud,
+Cloud Computing,,cloud,
+Docker,Docker Compose,devops,
+Kubernetes,K8s,devops,
+CI/CD,CICD|CI CD|Continuous Integration|Continuous Delivery|Continuous Deployment,devops,
+Jenkins,,devops,yes
+GitHub Actions,,devops,
+GitLab CI,GitLab CI/CD,devops,
+CircleCI,,devops,
+Travis CI,,devops,
+Terraform,,devops,
+Ansible,,devops,
+Prometheus,,devops,yes
+Grafana,,devops,
+Helm,,devops,yes
+Argo CD,ArgoCD,devops,
+Vagrant,,devops,yes
+Linux,Ubuntu|CentOS|Red Hat|RHEL,devops,
+Unix,,devops,
+DevOps,,devops,
+Monitoring,Observability,devops,yes
+Git,,tool,
+GitHub,,tool,
+GitLab,,tool,
+Bitbucket,,tool,
+Jira,,tool,
+Confluence,,tool,yes
+Trello,,tool,
+Postman,,tool,yes
+VS Code,Visual Studio Code|VSCode,tool,
+Visual Studio,,tool,
+IntelliJ IDEA,IntelliJ,tool,
+Eclipse,Eclipse IDE,tool,yes
+Android Studio,,tool,
+Xcode,,tool,
+Figma,,tool,
+Adobe XD,,tool,
+Photoshop,Adobe Photoshop,tool,
+Illustrator,Adobe Illustrator,tool,yes
+Canva,,tool,
+Excel,Microsoft Excel|MS Excel,tool,yes
+PowerPoint,Microsoft PowerPoint,tool,
+Microsoft Office,MS Office|Microsoft 365|Office 365,tool,
+Google Workspace,G Suite|Google Sheets|Google Docs,tool,
+Slack,,tool,yes
+Notion,,tool,yes
+Windows Server,,tool,
+Active Directory,,tool,
+SAP,SAP ERP,tool,yes
+Salesforce,,tool,
+ServiceNow,,tool,
+Zendesk,,tool,
+WordPress,,tool,
+Shopify,,tool,
+Unity,Unity3D|Unity 3D,tool,yes
+Unreal Engine,,tool,
+Blender,,tool,yes
+Arduino,,tool,
+Raspberry Pi,,tool,
+Jest,,testing,
+Mocha,,testing,yes
+Cypress,,testing,yes
+Selenium,Selenium WebDriver,testing,yes
+Playwright,,testing,yes
+Pytest,PyTest,testing,
+JUnit,,testing,
+TestNG,,testing,
+Puppeteer,,testing,yes
+React Testing Library,RTL|Testing Library,testing,
+Appium,,testing,
+JMeter,Apache JMeter,testing,
+Manual Testing,,testing,
+Automation Testing,Test Automation|Automated Testing,testing,
+Unit Testing,Unit Tests|Unit Test,testing,
+Integration Testing,Integration Tests,testing,
+Quality Assurance,QA,testing,
+Agile,Agile Methodology,practice,
+Scrum,,practice,
+Kanban,,practice,
+Waterfall,,practice,yes
+OOP,Object-Oriented Programming|Object Oriented Programming,practice,
+Functional Programming,,practice,
+Data Structures,,practice,
+Algorithms,,practice,
+Design Patterns,,practice,
+Microservices,Microservice|Micro-services|Microservices Architecture,practice,
+System Design,,practice,
+Software Architecture,,practice,
+TDD,Test-Driven Development|Test Driven Development,practice,
+BDD,Behavior-Driven Development|Behaviour-Driven Development,practice,
+SDLC,Software Development Life Cycle,practice,
+Version Control,,practice,
+Code Review,Code Reviews,practice,
+Debugging,,practice,
+API Design,,practice,
+Responsive Design,Responsive Web Design,practice,
+Accessibility,WCAG|a11y,practice,
+SEO,Search Engine Optimization|Search Engine Optimisation,practice,
+UI/UX Design,UI/UX|UX/UI|UI UX,practice,
+UI Design,User Interface Design,practice,
+UX Design,User Experience Design,practice,
+Wireframing,Wireframes,practice,
+Prototyping,,practice,
+Technical Writing,,practice,
+Project Management,,practice,
+Requirements Gathering,Requirement Gathering|Requirements Analysis,practice,
+Business Analysis,,practice,
+ITIL,,practice,
+IT Support,Technical Support|Helpdesk|Help Desk,practice,
+Troubleshooting,,practice,
+Embedded Systems,,practice,
+IoT,Internet of Things,practice,
+Blockchain,,practice,
+Game Development,Game Dev,practice,
+Cybersecurity,Cyber Security|Information Security|InfoSec,practice,
+Penetration Testing,Pen Testing|Pentesting,practice,
+OWASP,,practice,
+Network Security,,practice,
+SIEM,,practice,
+IAM,Identity and Access Management,practice,
+Networking,Computer Networking|Network Administration,practice,yes
+TCP/IP,,practice,
+DNS,,practice,
+HTTP,HTTPS,practice,
+CCNA,,practice,
+ERP,Enterprise Resource Planning,practice,
+CRM,Customer Relationship Management,practice,
+Communication,Communication Skills,soft,
+Teamwork,Team Player|Collaboration|Team Work,soft,
+Problem Solving,Problem-Solving|Problem Solver,soft,
+Critical Thinking,,soft,
+Time Management,,soft,
+Leadership,,soft,
+Attention to Detail,Detail-Oriented|Detail Oriented,soft,
+Adaptability,,soft,
+Creativity,,soft,
+Presentation Skills,,soft,
+Analytical Skills,Analytical Thinking,soft,
+Self-Motivated,Self Motivated|Self-Starter,soft,
+Interpersonal Skills,,soft,
+Customer Service,,soft,
+English,,soft,yes
+Bahasa Malaysia,Bahasa Melayu|Malay,soft,
+Mandarin,,soft,yes

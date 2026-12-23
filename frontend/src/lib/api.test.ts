@@ -1,0 +1,98 @@
+import { ApiError, apiFetch, clearToken, getToken, setToken, setUnauthorizedHandler } from "./api";
+
+const fetchMock = jest.fn();
+const reply = (status: number, body?: unknown) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => {
+    if (body === undefined) throw new Error("no body");
+    return body;
+  },
+});
+
+const failure = (promise: Promise<unknown>) =>
+  promise.then(
+    () => {
+      throw new Error("expected the request to fail");
+    },
+    (error: ApiError) => error,
+  );
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  global.fetch = fetchMock as unknown as typeof fetch;
+  clearToken();
+  setUnauthorizedHandler(() => {});
+});
+
+test("sends the bearer token when logged in", async () => {
+  setToken("abc");
+  fetchMock.mockResolvedValue(reply(200, { ok: true }));
+  await apiFetch("/me");
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(url).toBe("http://localhost:8000/me");
+  expect(init.headers.Authorization).toBe("Bearer abc");
+});
+
+test("no Authorization header when logged out", async () => {
+  fetchMock.mockResolvedValue(reply(200, {}));
+  await apiFetch("/health");
+  expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
+});
+
+test("json option sends JSON", async () => {
+  fetchMock.mockResolvedValue(reply(201, {}));
+  await apiFetch("/auth/register", { method: "POST", json: { name: "Siti" } });
+  const init = fetchMock.mock.calls[0][1];
+  expect(init.headers["Content-Type"]).toBe("application/json");
+  expect(init.body).toBe('{"name":"Siti"}');
+});
+
+test("FormData body leaves Content-Type to the browser", async () => {
+  fetchMock.mockResolvedValue(reply(201, {}));
+  await apiFetch("/resumes", { method: "POST", body: new FormData() });
+  expect(fetchMock.mock.calls[0][1].headers["Content-Type"]).toBeUndefined();
+});
+
+test("401 clears the token and calls the handler", async () => {
+  const handler = jest.fn();
+  setUnauthorizedHandler(handler);
+  setToken("old");
+  fetchMock.mockResolvedValue(reply(401, { detail: "Your session has expired. Please log in again." }));
+  await expect(apiFetch("/me")).rejects.toBeInstanceOf(ApiError);
+  expect(getToken()).toBeNull();
+  expect(handler).toHaveBeenCalledTimes(1);
+});
+
+test("401 from login does not call the handler", async () => {
+  const handler = jest.fn();
+  setUnauthorizedHandler(handler);
+  fetchMock.mockResolvedValue(reply(401, { detail: "Email or password is incorrect." }));
+  const error = await failure(apiFetch("/auth/login", { method: "POST" }));
+  expect(error.message).toBe("Email or password is incorrect.");
+  expect(handler).not.toHaveBeenCalled();
+});
+
+test("422 field errors are mapped by field name", async () => {
+  fetchMock.mockResolvedValue(
+    reply(422, {
+      detail: [{ loc: ["body", "password"], msg: "Value error, Password is too long.", type: "value_error" }],
+    }),
+  );
+  const error = await failure(apiFetch("/auth/register", { method: "POST", json: {} }));
+  expect(error.status).toBe(422);
+  expect(error.fieldErrors).toEqual({ password: "Password is too long." });
+});
+
+test("204 resolves to undefined", async () => {
+  fetchMock.mockResolvedValue(reply(204));
+  await expect(apiFetch("/resumes/1", { method: "DELETE" })).resolves.toBeUndefined();
+});
+
+test("network failure gives a friendly error", async () => {
+  fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+  const error = await failure(apiFetch("/me"));
+  expect(error).toBeInstanceOf(ApiError);
+  expect(error.status).toBe(0);
+  expect(error.message).toBe("Cannot reach the server. Check your connection and try again.");
+});
