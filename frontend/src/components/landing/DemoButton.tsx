@@ -42,6 +42,7 @@ export function DemoButton() {
       <Button variant="quiet" onClick={openDemo} loading={opening}>
         Try the demo account
       </Button>
+      <p className="text-sm text-muted">The demo account is shared: anything you add there, such as a resume, can be seen by other visitors.</p>
     </div>
   );
 }

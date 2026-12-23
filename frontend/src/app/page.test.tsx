@@ -78,3 +78,9 @@ test("a failed demo login shows why", async () => {
   expect(alert.compareDocumentPosition(screen.getByRole("button", { name: "Try the demo account" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(mockPush).not.toHaveBeenCalled();
 });
+
+test("the demo button says the demo account is shared", () => {
+  withDemo();
+  render(<Home />);
+  expect(screen.getByText("The demo account is shared: anything you add there, such as a resume, can be seen by other visitors.")).toBeInTheDocument();
+});
