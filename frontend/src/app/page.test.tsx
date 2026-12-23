@@ -72,6 +72,9 @@ test("a failed demo login shows why", async () => {
   mockLogin.mockRejectedValue(new ApiError(0, "Cannot reach the server. Check your connection and try again."));
   render(<Home />);
   fireEvent.click(screen.getByRole("button", { name: "Try the demo account" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Cannot reach the server.");
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Cannot reach the server.");
+  // Like every other form, the reason comes before the action it is about.
+  expect(alert.compareDocumentPosition(screen.getByRole("button", { name: "Try the demo account" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(mockPush).not.toHaveBeenCalled();
 });

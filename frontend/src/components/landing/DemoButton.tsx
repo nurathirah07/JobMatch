@@ -38,10 +38,10 @@ export function DemoButton() {
 
   return (
     <div className="flex flex-col items-start gap-2">
+      {error && <Alert tone="error">{error}</Alert>}
       <Button variant="quiet" onClick={openDemo} loading={opening}>
         Try the demo account
       </Button>
-      {error && <Alert tone="error">{error}</Alert>}
     </div>
   );
 }
