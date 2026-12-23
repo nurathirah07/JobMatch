@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { MissingSkillsDiff } from "@/components/match/MissingSkillsDiff";
+import { SaveApplication } from "@/components/match/SaveApplication";
 import { ScoreBreakdown } from "@/components/match/ScoreBreakdown";
 import { ScoreLine } from "@/components/match/ScoreLine";
 import { SkillsRoute } from "@/components/match/SkillsRoute";
@@ -79,6 +80,7 @@ export function MatchResult() {
             </TextLink>
           </p>
         </div>
+        <SaveApplication matchId={match.id} applicationId={match.application_id} />
       </header>
 
       <div className="grid items-start gap-8 min-[950px]:grid-cols-[minmax(0,1fr)_360px]">

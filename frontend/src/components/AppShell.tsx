@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 const NAV: { href: string; label: string; section?: string }[] = [
   { href: "/resumes", label: "My Resumes" },
   { href: "/match/new", label: "New match", section: "/match" },
+  { href: "/tracker", label: "Tracker", section: "/applications" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
