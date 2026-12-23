@@ -1,7 +1,7 @@
 import enum
 from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text, false
+from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -117,3 +117,15 @@ class Skill(Base):
     category: Mapped[str] = mapped_column(String(50))
     # Mirrors skills.csv: the name matches only in this exact case (aliases in any case).
     exact_case: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+
+
+class ExtractUsage(Base):
+    """How many times a user filled in a job from a post or link on one Malaysia day (M3 Task 12)."""
+
+    __tablename__ = "extract_usage"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_extract_usage_user_day"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = _user_fk()
+    day: Mapped[date] = mapped_column(Date)
+    count: Mapped[int] = mapped_column(Integer, default=0)

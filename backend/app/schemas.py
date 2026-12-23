@@ -2,7 +2,7 @@ import re
 from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.models import Stage
 
@@ -146,6 +146,49 @@ class JobOut(BaseModel):
     raw_text: str
     skills: list[str]
     created_at: UtcDatetime
+
+
+MAX_PASTE = 50_000
+MAX_LINK = 2_000
+EXTRACT_EMPTY = "Paste the job post or its link."
+
+
+class JobExtractIn(BaseModel):
+    """A pasted job post or one link to it; exactly one of the two."""
+
+    text: str | None = None
+    url: str | None = None
+
+    @field_validator("text")
+    @classmethod
+    def check_text(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if len(value) > MAX_PASTE:
+            raise ValueError("Paste at most 50,000 characters.")
+        return value or None
+
+    @field_validator("url")
+    @classmethod
+    def check_url(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if value and (len(value) > MAX_LINK or not URL_PATTERN.match(value)):
+            raise ValueError("Enter a link that starts with http:// or https://.")
+        return value or None
+
+    @model_validator(mode="after")
+    def one_of_text_or_url(self) -> "JobExtractIn":
+        if (self.text is None) == (self.url is None):
+            raise ValueError(EXTRACT_EMPTY)
+        return self
+
+
+class JobExtractOut(BaseModel):
+    title: str
+    company: str
+    location: str
+    url: str
+    description: str
+    source: Literal["page", "ai"]
 
 
 class MatchIn(BaseModel):

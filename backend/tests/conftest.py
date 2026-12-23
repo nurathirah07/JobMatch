@@ -2,6 +2,9 @@ import os
 
 os.environ["JWT_SECRET"] = "test-secret-" + "x" * 40
 os.environ["DATABASE_URL"] = "sqlite://"
+# backend/.env holds a real Gemini key; tests must never call Gemini, so blank it here.
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["GEMINI_MODEL"] = ""
 
 import pytest
 from fastapi.testclient import TestClient
