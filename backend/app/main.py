@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import auth, jobs, match, me, resumes
+from app.routers import applications, auth, jobs, match, me, resumes
 from app.services.skills import warm_up
 
 settings = get_settings()
@@ -55,3 +55,4 @@ app.include_router(me.router)
 app.include_router(resumes.router)
 app.include_router(jobs.router)
 app.include_router(match.router)
+app.include_router(applications.router)

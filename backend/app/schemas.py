@@ -1,8 +1,10 @@
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from app.models import Stage
 
 MAX_PASSWORD_BYTES = 72  # bcrypt ignores or rejects anything longer
 
@@ -181,3 +183,32 @@ class MatchOut(BaseModel):
     job: MatchJobOut
     warning: str | None
     created_at: UtcDatetime
+    # The application saved for this match's job, if any.
+    application_id: int | None
+
+
+class ApplicationCreateIn(BaseModel):
+    match_id: int
+
+
+class ApplicationMatchOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    total_score: int
+
+
+class ApplicationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    stage: Stage
+    responded: bool
+    date_applied: date | None
+    follow_up_date: date | None
+    contact_name: str | None
+    notes: str | None
+    updated_at: UtcDatetime
+    job: MatchJobOut
+    resume: MatchResumeOut | None
+    match: ApplicationMatchOut | None

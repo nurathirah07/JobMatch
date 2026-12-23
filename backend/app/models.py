@@ -2,7 +2,7 @@ import enum
 from datetime import date, datetime, timezone
 
 from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text, false
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
@@ -85,7 +85,10 @@ class Application(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = _user_fk()
-    job_id: Mapped[int] = mapped_column(ForeignKey("job_descriptions.id", ondelete="CASCADE"), index=True)
+    # One application per job (M3 plan T1): saving a job again returns its application.
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("job_descriptions.id", ondelete="CASCADE"), index=True, unique=True
+    )
     resume_id: Mapped[int | None] = mapped_column(ForeignKey("resumes.id", ondelete="SET NULL"), index=True)
     match_id: Mapped[int | None] = mapped_column(ForeignKey("match_results.id", ondelete="SET NULL"), index=True)
     stage: Mapped[Stage] = mapped_column(
@@ -98,6 +101,11 @@ class Application(Base):
     contact_name: Mapped[str | None] = mapped_column(String(200))
     notes: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    # Joined, so the tracker's list is one query.
+    job: Mapped[JobDescription] = relationship(lazy="joined")
+    resume: Mapped[Resume | None] = relationship(lazy="joined")
+    match: Mapped[MatchResult | None] = relationship(lazy="joined")
 
 
 class Skill(Base):
