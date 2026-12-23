@@ -8,6 +8,7 @@ import {
   SLOW_REQUEST_MS,
   subscribeSlowRequests,
 } from "./api";
+import { extractJob } from "./endpoints";
 
 const fetchMock = jest.fn();
 const reply = (status: number, body?: unknown) => ({
@@ -125,6 +126,14 @@ describe("slow requests", () => {
   afterEach(() => {
     unsubscribe();
     jest.useRealTimers();
+  });
+
+  test("filling in a job never shows the waking notice: Gemini is slow by design", async () => {
+    fetchMock.mockImplementation(() => answerAfter(10_000));
+    const request = extractJob({ text: "Junior Backend Developer" });
+    await jest.advanceTimersByTimeAsync(10_000);
+    await request;
+    expect(heard).toEqual([]);
   });
 
   test("the threshold is 3 seconds", () => {

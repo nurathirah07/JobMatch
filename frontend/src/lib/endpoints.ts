@@ -1,5 +1,5 @@
 import { apiFetch, setToken } from "./api";
-import type { Application, ApplicationPatch, Job, JobInput, Match, Resume, ResumeDetail, User } from "./types";
+import type { Application, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ResumeDetail, User } from "./types";
 
 export async function login(email: string, password: string): Promise<void> {
   const body = new URLSearchParams({ username: email, password });
@@ -36,6 +36,11 @@ export function deleteResume(id: number): Promise<void> {
 
 export function createJob(input: JobInput): Promise<Job> {
   return apiFetch<Job>("/jobs", { method: "POST", json: input });
+}
+
+/** Fills in a job from a pasted post or one link to it (M3 Task 12). */
+export function extractJob(input: { text: string } | { url: string }): Promise<JobExtract> {
+  return apiFetch<JobExtract>("/jobs/extract", { method: "POST", json: input, slowByDesign: true });
 }
 
 export function createMatch(resumeId: number, jobId: number): Promise<Match> {

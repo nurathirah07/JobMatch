@@ -91,10 +91,11 @@ async function trackSlow<T>(request: () => Promise<T>): Promise<T> {
   }
 }
 
-export type ApiOptions = { method?: string; json?: unknown; body?: BodyInit };
+/** `slowByDesign`: the request is slow because of its work (a Gemini call), not a sleeping server, so it never shows the waking notice. */
+export type ApiOptions = { method?: string; json?: unknown; body?: BodyInit; slowByDesign?: boolean };
 
 export function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> {
-  return trackSlow(() => request<T>(path, options));
+  return options.slowByDesign ? request<T>(path, options) : trackSlow(() => request<T>(path, options));
 }
 
 async function request<T>(path: string, options: ApiOptions): Promise<T> {

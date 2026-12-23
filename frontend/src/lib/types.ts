@@ -33,6 +33,9 @@ export type Job = {
 
 export type JobInput = { title: string; company: string; location?: string; url?: string; text: string };
 
+/** What POST /jobs/extract filled in; a detail the post does not give is "". Nothing is saved. */
+export type JobExtract = { title: string; company: string; location: string; url: string; description: string; source: "page" | "ai" };
+
 export type Match = {
   id: number;
   total_score: number;
