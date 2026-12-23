@@ -17,7 +17,6 @@ import type { Application, ApplicationPatch, Stage } from "@/lib/types";
 import { validateApplication } from "@/lib/validation";
 
 const NOT_FOUND = "Application not found.";
-const LINK_ROW = "inline-flex min-h-11 items-center";
 const FIELDS = ["stage", "date_applied", "contact_name", "notes"] as const;
 type Field = (typeof FIELDS)[number];
 type Values = Record<Field, string>;
@@ -43,7 +42,7 @@ function changes(app: Application, values: Values): ApplicationPatch {
 
 function BackLink() {
   return (
-    <TextLink href="/tracker" className={`${LINK_ROW} self-start text-sm`}>
+    <TextLink href="/tracker" className="inline-flex min-h-11 items-center self-start text-sm">
       Back to the tracker
     </TextLink>
   );
@@ -130,7 +129,7 @@ function EditForm({ app, onSaved }: { app: Application; onSaved: (app: Applicati
           options={STAGES.map((stage) => ({ value: stage, label: STAGE_LABELS[stage] }))}
         />
         <TextField
-          label="Date applied"
+          label="Date applied (optional)"
           name="date_applied"
           type="date"
           max={todayInMalaysia()}
@@ -140,7 +139,7 @@ function EditForm({ app, onSaved }: { app: Application; onSaved: (app: Applicati
           error={errors.date_applied}
         />
         <TextField
-          label="Contact person"
+          label="Contact person (optional)"
           name="contact_name"
           maxLength={200}
           value={values.contact_name}
@@ -150,7 +149,7 @@ function EditForm({ app, onSaved }: { app: Application; onSaved: (app: Applicati
         <TextField
           multiline
           rows={6}
-          label="Notes"
+          label="Notes (optional)"
           name="notes"
           hint="Up to 5,000 characters"
           value={values.notes}
@@ -216,19 +215,19 @@ export function ApplicationDetail() {
         <p className="text-muted wrap-break-word">{job.location ? `${job.company}, ${job.location}` : job.company}</p>
         <div className="flex flex-wrap gap-x-6 text-sm">
           {job.url && (
-            <TextLink href={job.url} target="_blank" rel="noopener noreferrer" className={LINK_ROW}>
+            <TextLink href={job.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center">
               View job post<span className="sr-only"> (opens in a new tab)</span>
             </TextLink>
           )}
           {match && (
-            <TextLink href={`/match/${match.id}`} className={LINK_ROW}>
+            <TextLink href={`/match/${match.id}`} className="inline-flex min-h-11 items-center">
               Match score {match.total_score}
             </TextLink>
           )}
           {resume && (
             <p className="inline-flex items-center gap-1">
               Resume:{" "}
-              <TextLink href={`/resumes/${resume.id}`} className={LINK_ROW}>
+              <TextLink href={`/resumes/${resume.id}`} className="inline-flex min-h-11 items-center">
                 {resume.label}
               </TextLink>
             </p>

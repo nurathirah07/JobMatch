@@ -8,11 +8,9 @@ import { TextLink } from "@/components/ui/TextLink";
 import { createApplication } from "@/lib/endpoints";
 import { errorMessage } from "@/lib/forms";
 
-const LINK_ROW = "inline-flex min-h-11 items-center";
-
 function ViewApplicationLink({ id }: { id: number }) {
   return (
-    <TextLink href={`/applications/${id}`} className={`${LINK_ROW} self-start text-sm`}>
+    <TextLink href={`/applications/${id}`} className="inline-flex min-h-11 items-center self-start text-sm">
       View application
     </TextLink>
   );

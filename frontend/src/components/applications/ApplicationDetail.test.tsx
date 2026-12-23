@@ -32,7 +32,7 @@ const APP = application(3, "applied", "2027-01-11T02:00:00Z", {
   match: { id: 5, total_score: 72 },
 });
 
-const notes = () => screen.getByLabelText("Notes");
+const notes = () => screen.getByLabelText("Notes (optional)");
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -49,15 +49,15 @@ test("shows the job, its links and the saved values", async () => {
   expect(screen.getByRole("link", { name: "Siti CV 2026" })).toHaveAttribute("href", "/resumes/4");
   expect(screen.getByText("Last updated 11 Jan 2027")).toBeInTheDocument();
   expect(screen.getByLabelText("Stage")).toHaveValue("applied");
-  expect(screen.getByLabelText("Date applied")).toHaveValue("2027-01-08");
-  expect(screen.getByLabelText("Contact person")).toHaveValue("Puan Faridah");
+  expect(screen.getByLabelText("Date applied (optional)")).toHaveValue("2027-01-08");
+  expect(screen.getByLabelText("Contact person (optional)")).toHaveValue("Puan Faridah");
   expect(notes()).toHaveValue("Asked about Docker");
 });
 
 test("Save changes sends only the changed fields", async () => {
   mockUpdate.mockResolvedValue({ ...APP, notes: "Asked about Docker and AWS" });
   render(<ApplicationDetail />);
-  fireEvent.change(await screen.findByLabelText("Notes"), { target: { value: "Asked about Docker and AWS" } });
+  fireEvent.change(await screen.findByLabelText("Notes (optional)"), { target: { value: "Asked about Docker and AWS" } });
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   expect(await screen.findByText("Saved.")).toBeInTheDocument();
   expect(mockUpdate).toHaveBeenCalledWith(3, { notes: "Asked about Docker and AWS" });
@@ -66,8 +66,8 @@ test("Save changes sends only the changed fields", async () => {
 test("an emptied field is sent as null", async () => {
   mockUpdate.mockResolvedValue({ ...APP, contact_name: null, date_applied: null });
   render(<ApplicationDetail />);
-  fireEvent.change(await screen.findByLabelText("Contact person"), { target: { value: "   " } });
-  fireEvent.change(screen.getByLabelText("Date applied"), { target: { value: "" } });
+  fireEvent.change(await screen.findByLabelText("Contact person (optional)"), { target: { value: "   " } });
+  fireEvent.change(screen.getByLabelText("Date applied (optional)"), { target: { value: "" } });
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(3, { date_applied: null, contact_name: null }));
 });
@@ -77,16 +77,16 @@ test("a server field error shows under its field", async () => {
     new ApiError(422, "Check the highlighted fields.", { date_applied: "The date applied cannot be in the future." }),
   );
   render(<ApplicationDetail />);
-  fireEvent.change(await screen.findByLabelText("Date applied"), { target: { value: "2027-01-09" } });
+  fireEvent.change(await screen.findByLabelText("Date applied (optional)"), { target: { value: "2027-01-09" } });
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   expect(await screen.findByText("The date applied cannot be in the future.")).toBeInTheDocument();
-  expect(screen.getByLabelText("Date applied")).toHaveAttribute("aria-invalid", "true");
-  expect(screen.getByLabelText("Date applied")).toHaveFocus();
+  expect(screen.getByLabelText("Date applied (optional)")).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByLabelText("Date applied (optional)")).toHaveFocus();
 });
 
 test("too-long notes are caught before sending", async () => {
   render(<ApplicationDetail />);
-  fireEvent.change(await screen.findByLabelText("Notes"), { target: { value: "x".repeat(5001) } });
+  fireEvent.change(await screen.findByLabelText("Notes (optional)"), { target: { value: "x".repeat(5001) } });
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   expect(await screen.findByText("Use at most 5000 characters.")).toBeInTheDocument();
   expect(mockUpdate).not.toHaveBeenCalled();
