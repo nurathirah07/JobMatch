@@ -28,9 +28,9 @@ export function ScoreBreakdown({ match }: { match: Match }) {
   ];
 
   return (
-    <div className="rounded-card border border-border bg-surface p-6">
+    <section aria-labelledby="score-breakdown-caption" className="rounded-card border border-border bg-surface p-6">
       <table className="w-full border-collapse text-sm">
-        <caption className="pb-3 text-left text-xl font-semibold">How the score is made</caption>
+        <caption id="score-breakdown-caption" className="pb-3 text-left text-xl font-semibold">How the score is made</caption>
         <thead>
           <tr className="border-b border-border text-left text-muted">
             <th scope="col" className={`${CELL} font-semibold`}>
@@ -66,6 +66,6 @@ export function ScoreBreakdown({ match }: { match: Match }) {
           </tr>
         </tfoot>
       </table>
-    </div>
+    </section>
   );
 }

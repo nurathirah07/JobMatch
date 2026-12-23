@@ -69,3 +69,20 @@ test("asks for a resume when there are none", async () => {
   expect(screen.getByRole("link", { name: "Go to My Resumes" })).toHaveAttribute("href", "/resumes");
   expect(screen.getByRole("button", { name: "Analyse" })).toBeDisabled();
 });
+
+test("offers Try again when the resumes fail to load", async () => {
+  mockListResumes.mockRejectedValueOnce(new Error("Network down"));
+  render(<NewMatchPage />);
+
+  expect(await screen.findByRole("alert")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+  expect(await screen.findByLabelText("Resume")).toHaveValue("4");
+  expect(mockListResumes).toHaveBeenCalledTimes(2);
+});
+
+test("states the job description limit before it is reached", async () => {
+  render(<NewMatchPage />);
+
+  expect(await screen.findByLabelText("Job description")).toHaveAccessibleDescription("Up to 20,000 characters");
+});

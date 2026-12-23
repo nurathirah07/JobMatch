@@ -10,6 +10,11 @@ export type TextFieldProps =
 export const CONTROL_CLASS =
   "w-full rounded-control border border-dash bg-surface px-3 text-base text-text transition-colors duration-150 ease-out-soft placeholder:text-muted hover:border-muted focus-visible:border-text focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-60";
 
+/** Label, hint and error text shared by every form field. */
+export const FIELD_LABEL_CLASS = "text-sm font-semibold text-text";
+export const FIELD_HINT_CLASS = "text-sm text-muted";
+export const FIELD_ERROR_CLASS = "text-sm text-danger";
+
 export function TextField({ label, error, hint, id, className = "", multiline, ...rest }: TextFieldProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -20,7 +25,7 @@ export function TextField({ label, error, hint, id, className = "", multiline, .
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-sm font-semibold text-text">
+      <label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
         {label}
       </label>
       {multiline ? (
@@ -37,12 +42,12 @@ export function TextField({ label, error, hint, id, className = "", multiline, .
         />
       )}
       {hint && !error && (
-        <p id={hintId} className="text-sm text-muted">
+        <p id={hintId} className={FIELD_HINT_CLASS}>
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm text-danger">
+        <p id={errorId} className={FIELD_ERROR_CLASS}>
           {error}
         </p>
       )}

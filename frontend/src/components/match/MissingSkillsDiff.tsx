@@ -17,12 +17,14 @@ export function MissingSkillsDiff({ missing }: { missing: string[] }) {
       </div>
       <ol className="py-2 font-mono text-diff">
         {missing.map((skill, index) => (
-          <li key={skill} className="grid grid-cols-[3rem_1.25rem_minmax(0,1fr)] bg-add-bg text-add-text">
-            <span aria-hidden="true" className="pr-3 text-right text-muted tabular-nums">
+          <li key={skill} className="flex bg-add-bg text-add-text">
+            <span aria-hidden="true" className="w-12 flex-none pr-3 text-right text-muted tabular-nums">
               {index + 1}
             </span>
-            <span aria-hidden="true">+</span>
-            <span className="pr-6 wrap-break-word">{skill}</span>
+            <span aria-hidden="true" className="w-5 flex-none">
+              +
+            </span>
+            <span className="min-w-0 flex-1 pr-6 wrap-break-word">{skill}</span>
           </li>
         ))}
       </ol>

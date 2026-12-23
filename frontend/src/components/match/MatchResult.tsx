@@ -72,8 +72,11 @@ export function MatchResult() {
               View job post<span className="sr-only"> (opens in a new tab)</span>
             </TextLink>
           )}
-          <p className={`${LINK_ROW} gap-1`}>
-            Resume: <TextLink href={`/resumes/${resume.id}`}>{resume.label}</TextLink>
+          <p className="inline-flex items-center gap-1">
+            Resume:{" "}
+            <TextLink href={`/resumes/${resume.id}`} className={LINK_ROW}>
+              {resume.label}
+            </TextLink>
           </p>
         </div>
       </header>

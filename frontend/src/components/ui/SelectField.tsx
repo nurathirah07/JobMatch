@@ -1,6 +1,6 @@
 import { useId, type SelectHTMLAttributes } from "react";
 
-import { CONTROL_CLASS } from "./TextField";
+import { CONTROL_CLASS, FIELD_ERROR_CLASS, FIELD_LABEL_CLASS } from "./TextField";
 
 export type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & {
   label: string;
@@ -16,7 +16,7 @@ export function SelectField({ label, error, options, id, className = "", ...rest
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={selectId} className="text-sm font-semibold text-text">
+      <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
         {label}
       </label>
       <select
@@ -33,7 +33,7 @@ export function SelectField({ label, error, options, id, className = "", ...rest
         ))}
       </select>
       {error && (
-        <p id={errorId} className="text-sm text-danger">
+        <p id={errorId} className={FIELD_ERROR_CLASS}>
           {error}
         </p>
       )}

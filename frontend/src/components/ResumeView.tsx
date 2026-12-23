@@ -89,7 +89,9 @@ export function ResumeView() {
             const label = SECTION_LABELS[key];
             return (
               <li key={key} className="flex gap-3">
-                <Stop state={text ? "reached" : "missing"} className="mt-1.5 shrink-0" />
+                <span className="flex h-7 flex-none items-center">
+                  <Stop state={text ? "reached" : "missing"} />
+                </span>
                 {text ? (
                   <div className="flex min-w-0 flex-col gap-1">
                     <h3 className="text-lg font-semibold">{label}</h3>
@@ -97,7 +99,7 @@ export function ResumeView() {
                   </div>
                 ) : (
                   <div className="flex flex-col gap-1">
-                    <p className="font-semibold text-muted">{label} not found</p>
+                    <h3 className="text-lg font-semibold text-muted">{label} not found</h3>
                     <p className="text-sm text-muted">Use a heading such as &ldquo;{label}&rdquo; so an ATS can find this section.</p>
                   </div>
                 )}
@@ -125,12 +127,12 @@ export function ResumeView() {
             ))}
           </ul>
         ) : (
-          <p className="text-muted">No skills detected yet.</p>
+          <p className="text-muted">No skills found yet. List them under a Skills heading so an ATS can find them.</p>
         )}
       </section>
 
       <details className="rounded-card border border-border bg-surface">
-        <summary className="flex min-h-11 cursor-pointer items-center rounded-card px-6 py-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
+        <summary className="min-h-11 cursor-pointer rounded-card px-6 py-4 text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
           Full text JobMatch read
         </summary>
         <div className="flex flex-col gap-3 border-t border-border px-6 py-5">

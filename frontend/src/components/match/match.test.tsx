@@ -144,3 +144,9 @@ test("MatchResult does not call the API for a non-numeric id", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Match not found.");
   expect(mockGetMatch).not.toHaveBeenCalled();
 });
+
+test("ScoreBreakdown is a section named by its caption", () => {
+  render(<ScoreBreakdown match={MATCH} />);
+
+  expect(screen.getByRole("region", { name: "How the score is made" })).toBeVisible();
+});

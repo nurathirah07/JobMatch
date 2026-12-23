@@ -20,29 +20,42 @@ type ResumeList = { status: "loading" } | { status: "error"; message: string } |
 
 const EMPTY: Record<Field, string> = { title: "", company: "", location: "", url: "", text: "", resumeId: "" };
 
+function fetchResumeList(set: (list: ResumeList) => void) {
+  listResumes().then(
+    (resumes) => set({ status: "ready", resumes }),
+    (error) => set({ status: "error", message: errorMessage(error) }),
+  );
+}
+
+/** The default resume, or the first one, until the user picks another. */
+function preferredResumeId(list: ResumeList): string {
+  if (list.status !== "ready") return "";
+  const preferred = list.resumes.find((resume) => resume.is_default) ?? list.resumes[0];
+  return preferred ? String(preferred.id) : "";
+}
+
 export default function NewMatchPage() {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [resumes, setResumes] = useState<ResumeList>({ status: "loading" });
-  const [values, setValues] = useState(EMPTY);
+  const [entered, setEntered] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const values = { ...entered, resumeId: entered.resumeId || preferredResumeId(resumes) };
 
   useEffect(() => {
-    listResumes().then(
-      (list) => {
-        setResumes({ status: "ready", resumes: list });
-        const preferred = list.find((resume) => resume.is_default) ?? list[0];
-        if (preferred) setValues((current) => (current.resumeId ? current : { ...current, resumeId: String(preferred.id) }));
-      },
-      (error) => setResumes({ status: "error", message: errorMessage(error) }),
-    );
+    fetchResumeList(setResumes);
   }, []);
+
+  function retryResumes() {
+    setResumes({ status: "loading" });
+    fetchResumeList(setResumes);
+  }
 
   function onChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const name = event.target.name as Field;
-    setValues((current) => ({ ...current, [name]: event.target.value }));
+    setEntered((current) => ({ ...current, [name]: event.target.value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
   }
 
@@ -92,7 +105,7 @@ export default function NewMatchPage() {
         ref={formRef}
         noValidate
         onSubmit={onSubmit}
-        className="flex max-w-2xl flex-col gap-5 rounded-card border border-border bg-surface p-6"
+        className="flex max-w-2xl flex-col gap-4 rounded-card border border-border bg-surface p-6"
       >
         <TextField label="Job title" name="title" maxLength={200} value={values.title} onChange={onChange} error={errors.title} />
         <TextField label="Company" name="company" maxLength={200} value={values.company} onChange={onChange} error={errors.company} />
@@ -119,6 +132,7 @@ export default function NewMatchPage() {
           rows={12}
           label="Job description"
           name="text"
+          hint="Up to 20,000 characters"
           value={values.text}
           onChange={onChange}
           error={errors.text}
@@ -128,9 +142,16 @@ export default function NewMatchPage() {
             Loading resumes…
           </p>
         )}
-        {resumes.status === "error" && <Alert tone="error">{resumes.message}</Alert>}
+        {resumes.status === "error" && (
+          <div className="flex flex-col items-start gap-3">
+            <Alert tone="error">{resumes.message}</Alert>
+            <Button type="button" variant="secondary" onClick={retryResumes}>
+              Try again
+            </Button>
+          </div>
+        )}
         {resumes.status === "ready" && !hasResumes && (
-          <p className="text-sm">
+          <p className="text-sm text-muted">
             Upload a resume first. <TextLink href="/resumes">Go to My Resumes</TextLink>
           </p>
         )}

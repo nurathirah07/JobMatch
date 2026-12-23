@@ -14,7 +14,9 @@ export function ResumeCard({ resume, onDelete }: { resume: Resume; onDelete: (id
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-lg font-semibold wrap-break-word">
-            <TextLink href={`/resumes/${resume.id}`}>{resume.label}</TextLink>
+            <TextLink href={`/resumes/${resume.id}`} className="inline-flex min-h-11 items-center">
+              {resume.label}
+            </TextLink>
           </h3>
           {resume.is_default && (
             <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">Default</span>

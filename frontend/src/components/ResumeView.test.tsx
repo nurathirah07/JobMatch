@@ -60,3 +60,17 @@ test("does not call the API for a non-numeric id", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Resume not found.");
   expect(mockGetResume).not.toHaveBeenCalled();
 });
+
+test("a missing section is a heading too, so heading navigation reaches it", async () => {
+  mockGetResume.mockResolvedValue(RESUME);
+  render(<ResumeView />);
+
+  expect(await screen.findByRole("heading", { level: 3, name: "Projects not found" })).toBeVisible();
+});
+
+test("says how to get skills found when none are", async () => {
+  mockGetResume.mockResolvedValue({ ...RESUME, skills: [] });
+  render(<ResumeView />);
+
+  expect(await screen.findByText("No skills found yet. List them under a Skills heading so an ATS can find them.")).toBeVisible();
+});
