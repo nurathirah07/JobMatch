@@ -52,6 +52,7 @@ test("Move to sends the new stage and keeps the card in the new column", async (
   const select = await screen.findByRole("combobox", { name: 'Move "Junior Backend Developer" to' });
   expect(select).toHaveValue("saved");
   fireEvent.change(select, { target: { value: "applied" } });
+  fireEvent.click(screen.getByRole("button", { name: 'Move "Junior Backend Developer" to Applied' }));
   expect(within(column("Applied")).getByRole("link", { name: "Junior Backend Developer" })).toBeInTheDocument();
   expect(mockUpdate).toHaveBeenCalledWith(1, { stage: "applied" });
   await waitFor(() => expect(within(column("Applied")).getByText("2 applications")).toBeInTheDocument());
@@ -65,6 +66,7 @@ test("a failed move puts the card back and names the job", async () => {
   fireEvent.change(await screen.findByRole("combobox", { name: 'Move "Junior Backend Developer" to' }), {
     target: { value: "offer" },
   });
+  fireEvent.click(screen.getByRole("button", { name: 'Move "Junior Backend Developer" to Offer' }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     'Could not move "Junior Backend Developer". Cannot reach the server. Check your connection and try again.',
   );
@@ -110,4 +112,29 @@ test("the Move to menu is labelled like every other field", async () => {
   render(<TrackerBoard />);
   const select = (await screen.findByRole("combobox", { name: 'Move "Junior Backend Developer" to' })) as HTMLSelectElement;
   expect(select.labels[0]).toHaveClass("font-semibold", "text-text");
+});
+
+test("choosing a stage in Move to does not move the card until Move is pressed", async () => {
+  // Arrow keys on a closed select fire change in Chrome on Windows, so a change alone must not move the card.
+  mockList.mockResolvedValue(APPS);
+  render(<TrackerBoard />);
+  const select = await screen.findByRole("combobox", { name: 'Move "Junior Backend Developer" to' });
+  expect(screen.queryByRole("button", { name: /^Move "Junior Backend Developer" to/ })).not.toBeInTheDocument();
+  fireEvent.change(select, { target: { value: "interview" } });
+  fireEvent.change(select, { target: { value: "rejected" } });
+  expect(mockUpdate).not.toHaveBeenCalled();
+  expect(within(column("Saved")).getByRole("link", { name: "Junior Backend Developer" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: 'Move "Junior Backend Developer" to Rejected' })).toBeInTheDocument();
+});
+
+test("a menu move keeps focus on the card's menu and says where the card went", async () => {
+  mockList.mockResolvedValue(APPS);
+  mockUpdate.mockResolvedValue({ ...APPS[0], stage: "applied", date_applied: "2027-01-11", updated_at: "2027-01-11T08:00:00Z" });
+  render(<TrackerBoard />);
+  fireEvent.change(await screen.findByRole("combobox", { name: 'Move "Junior Backend Developer" to' }), { target: { value: "applied" } });
+  fireEvent.click(screen.getByRole("button", { name: 'Move "Junior Backend Developer" to Applied' }));
+  await waitFor(() =>
+    expect(within(column("Applied")).getByRole("combobox", { name: 'Move "Junior Backend Developer" to' })).toHaveFocus(),
+  );
+  expect(screen.getByText('Moved "Junior Backend Developer" to Applied.')).toBeInTheDocument();
 });

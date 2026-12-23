@@ -34,7 +34,17 @@ function fetchApplications(setState: (state: BoardState) => void) {
   );
 }
 
-function Column({ stage, apps, onMove }: { stage: Stage; apps: Application[]; onMove: (id: number, stage: Stage) => void }) {
+function Column({
+  stage,
+  apps,
+  onMove,
+  focusId,
+}: {
+  stage: Stage;
+  apps: Application[];
+  onMove: (id: number, stage: Stage) => void;
+  focusId: number | null;
+}) {
   const labelId = useId();
   const { setNodeRef, isOver } = useDroppable({ id: stage });
 
@@ -60,7 +70,7 @@ function Column({ stage, apps, onMove }: { stage: Stage; apps: Application[]; on
       ) : (
         <ul className="flex flex-col gap-3">
           {apps.map((app) => (
-            <ApplicationCard key={app.id} app={app} onMove={onMove} />
+            <ApplicationCard key={app.id} app={app} onMove={onMove} focusOnMount={app.id === focusId} />
           ))}
         </ul>
       )}
@@ -71,6 +81,9 @@ function Column({ stage, apps, onMove }: { stage: Stage; apps: Application[]; on
 export function TrackerBoard() {
   const [state, setState] = useState<BoardState>({ status: "loading" });
   const [actionError, setActionError] = useState<string | null>(null);
+  // The card last moved with its menu, which takes focus when it mounts in its new column.
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const [moveNote, setMoveNote] = useState("");
   const [dragged, setDragged] = useState<Application | null>(null);
   // Mouse and touch only (M3 plan T4). A short travel before a drag lets a click open the card's link,
   // and a long press before a touch drag lets a swipe scroll the board.
@@ -116,11 +129,21 @@ export function TrackerBoard() {
       replace(await updateApplication(id, { stage }));
     } catch (error) {
       replace(before);
+      setMoveNote("");
       setActionError(`Could not move "${before.job.title}". ${errorMessage(error)}`);
     }
   }
 
+  function moveFromMenu(id: number, stage: Stage) {
+    const app = apps.find((candidate) => candidate.id === id);
+    if (!app || app.stage === stage) return;
+    setFocusId(id);
+    setMoveNote(`Moved "${app.job.title}" to ${STAGE_LABELS[stage]}.`);
+    void move(id, stage);
+  }
+
   function onDragStart({ active }: DragStartEvent) {
+    setFocusId(null);
     setDragged(byDragId(active.id) ?? null);
   }
 
@@ -169,6 +192,9 @@ export function TrackerBoard() {
       {state.status === "ready" && count > 0 && (
         <div className="flex flex-col gap-4">
           {actionError && <Alert tone="error">{actionError}</Alert>}
+          <p role="status" className="sr-only">
+            {moveNote}
+          </p>
           <DndContext
             sensors={sensors}
             onDragStart={onDragStart}
@@ -182,7 +208,7 @@ export function TrackerBoard() {
             {/* relative: the cards' sr-only text is absolutely positioned, and must scroll and clip with the board */}
             <div className="relative grid auto-cols-[minmax(12.5rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
               {STAGES.map((stage) => (
-                <Column key={stage} stage={stage} apps={columns[stage]} onMove={move} />
+                <Column key={stage} stage={stage} apps={columns[stage]} onMove={moveFromMenu} focusId={focusId} />
               ))}
             </div>
             <DragOverlay>{dragged ? <DraggedCard app={dragged} /> : null}</DragOverlay>
