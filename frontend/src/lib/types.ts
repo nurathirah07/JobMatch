@@ -46,5 +46,32 @@ export type Match = {
   resume: { id: number; label: string };
   job: { id: number; title: string; company: string; location: string | null; url: string | null };
   warning: string | null;
+  /** The application saved for this job, if any. */
+  application_id: number | null;
   created_at: string;
 };
+
+export type Stage = "saved" | "applied" | "interview" | "offer" | "rejected";
+
+export type Application = {
+  id: number;
+  stage: Stage;
+  /** Stays true once the application reached Interview or Offer. */
+  responded: boolean;
+  /** ISO date, YYYY-MM-DD. */
+  date_applied: string | null;
+  follow_up_date: string | null;
+  contact_name: string | null;
+  notes: string | null;
+  updated_at: string;
+  job: Match["job"];
+  resume: Match["resume"] | null;
+  match: { id: number; total_score: number } | null;
+};
+
+export type ApplicationPatch = Partial<{
+  stage: Stage;
+  date_applied: string | null;
+  contact_name: string | null;
+  notes: string | null;
+}>;
