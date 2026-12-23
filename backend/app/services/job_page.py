@@ -9,6 +9,8 @@ Host header and in TLS SNI, so a second DNS answer cannot swap in a private addr
 import ipaddress
 import json
 import socket
+import time
+import zlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -21,7 +23,9 @@ from app.services.job_extract import JobFields
 
 Resolver = Callable[[str, int], list[str]]
 
-TIMEOUT_SECONDS = 10.0
+TIMEOUT_SECONDS = 10.0  # for each connect and each read
+TOTAL_SECONDS = 20.0  # for the whole fetch, redirects included: a page that trickles in is given up
+UNPACK_STEP = 65_536
 MAX_BYTES = 2_000_000
 MAX_REDIRECTS = 3
 MAX_PAGE_TEXT = 50_000
@@ -86,6 +90,7 @@ def fetch_page(
     transport: httpx.BaseTransport | None = None,
 ) -> FetchedPage:
     current = url
+    deadline = time.monotonic() + TOTAL_SECONDS
     try:
         with httpx.Client(transport=transport, timeout=TIMEOUT_SECONDS, follow_redirects=False, trust_env=False) as client:
             for _ in range(MAX_REDIRECTS + 1):
@@ -99,7 +104,12 @@ def fetch_page(
                 netloc = f"[{address}]" if ":" in address else address
                 target = urlunsplit((parts.scheme, netloc, parts.path or "/", parts.query, ""))
                 extensions = {"sni_hostname": host} if parts.scheme == "https" else {}
-                headers = {"Host": host, "User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml"}
+                headers = {
+                    "Host": host,
+                    "User-Agent": USER_AGENT,
+                    "Accept": "text/html,application/xhtml+xml",
+                    "Accept-Encoding": "identity",
+                }
                 with client.stream("GET", target, headers=headers, extensions=extensions) as response:
                     if response.status_code in REDIRECTS:
                         location = response.headers.get("location")
@@ -110,15 +120,35 @@ def fetch_page(
                     if response.status_code != 200 or "html" not in response.headers.get("content-type", ""):
                         raise PageUnreadable
                     body = bytearray()
-                    for chunk in response.iter_bytes():
+                    for chunk in _unpacked(response.iter_raw(), response.headers.get("content-encoding", "")):
                         body.extend(chunk)
                         if len(body) >= MAX_BYTES:
                             break
+                        if time.monotonic() > deadline:
+                            raise PageUnreadable
                     html = bytes(body[:MAX_BYTES]).decode(response.encoding or "utf-8", errors="replace")
                     return FetchedPage(url=current, html=html)
-    except httpx.HTTPError as error:
+    except (httpx.HTTPError, zlib.error) as error:
         raise PageUnreadable from error
     raise PageUnreadable
+
+
+def _unpacked(raw: Iterator[bytes], encoding: str) -> Iterator[bytes]:
+    """The body unpacked a step at a time, so a small gzip cannot grow past the size cap in memory."""
+    encoding = encoding.strip().lower()
+    if encoding in ("", "identity"):
+        yield from raw
+        return
+    if encoding not in ("gzip", "x-gzip", "deflate"):
+        raise PageUnreadable
+    unpacker = zlib.decompressobj(zlib.MAX_WBITS | 32)  # gzip or zlib framing
+    for chunk in raw:
+        data = chunk
+        while data:
+            piece = unpacker.decompress(data, UNPACK_STEP)
+            if piece:
+                yield piece
+            data = unpacker.unconsumed_tail
 
 
 def get_page_fetcher() -> Callable[[str], FetchedPage]:

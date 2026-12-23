@@ -57,8 +57,24 @@ def public_resolver(host: str, port: int) -> list[str]:
     return {"careers.example.com": ["93.184.216.34"], "localhost": ["127.0.0.1"]}.get(host, ["93.184.216.34"])
 
 
+class OneChunk(httpx.SyncByteStream):
+    """A body that arrives over the wire, as from a real server, not one httpx has already read."""
+
+    def __init__(self, data: bytes) -> None:
+        self.data = data
+
+    def __iter__(self):
+        yield self.data
+
+
 def html_transport(handler):
-    return httpx.MockTransport(handler)
+    def streamed(request: httpx.Request) -> httpx.Response:
+        response = handler(request)
+        if not isinstance(response.stream, httpx.ByteStream):
+            return response
+        return httpx.Response(response.status_code, headers=response.headers, stream=OneChunk(response.content))
+
+    return httpx.MockTransport(streamed)
 
 
 def ok_page(request: httpx.Request) -> httpx.Response:
@@ -149,3 +165,55 @@ def test_fetch_page_stops_after_three_redirects():
 
     with pytest.raises(PageUnreadable):
         fetch_page("https://careers.example.com/start", resolve=public_resolver, transport=html_transport(handler))
+
+
+class SteppingClock:
+    """A clock that moves on one second each time it is read, so a slow page needs no real wait."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        self.now += 1.0
+        return self.now
+
+
+class TrickleStream(httpx.SyncByteStream):
+    """A page body that keeps coming in small pieces, like a server sending a byte every few seconds."""
+
+    def __iter__(self):
+        for _ in range(10_000):
+            yield b"<p>x</p>"
+
+
+def test_a_page_that_keeps_trickling_in_is_given_up(monkeypatch):  # Final review, Important 1
+    import app.services.job_page as job_page
+
+    monkeypatch.setattr(job_page, "time", SteppingClock(), raising=False)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"content-type": "text/html"}, stream=TrickleStream())
+
+    with pytest.raises(PageUnreadable):
+        fetch_page("https://careers.example.com/jobs/1", resolve=public_resolver, transport=html_transport(handler))
+
+
+def test_a_gzip_bomb_is_unpacked_only_as_far_as_the_size_cap(monkeypatch):  # Final review, Important 2
+    import tracemalloc
+    import zlib
+
+    packer = zlib.compressobj(9, zlib.DEFLATED, 31)  # gzip framing
+    megabyte = b"\0" * 1_000_000
+    bomb = b"".join(packer.compress(megabyte) for _ in range(100)) + packer.flush()  # 100 MB in about 100 KB
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"content-type": "text/html", "content-encoding": "gzip"}, stream=OneChunk(bomb))
+
+    tracemalloc.start()
+    try:
+        page = fetch_page("https://careers.example.com/jobs/1", resolve=public_resolver, transport=html_transport(handler))
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert len(page.html) <= 2_000_000
+    assert peak < 16_000_000, f"peak {peak:,} bytes"
