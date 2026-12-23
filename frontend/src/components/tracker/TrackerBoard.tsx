@@ -44,9 +44,17 @@ function Column({ stage, apps, onMove }: { stage: Stage; apps: Application[]; on
       aria-labelledby={labelId}
       className={`flex flex-col gap-3 rounded-card p-2 transition-colors duration-150 ease-out-soft ${isOver ? "bg-track" : ""}`}
     >
-      <h2 className="flex items-baseline justify-between gap-2 px-2 text-xl font-semibold">
-        <span id={labelId}>{STAGE_LABELS[stage]}</span> <span className="text-sm font-normal text-muted tabular-nums">{apps.length}</span>
-      </h2>
+      <div className="flex items-baseline justify-between gap-4 px-2">
+        <h2 id={labelId} className="text-xl font-semibold">
+          {STAGE_LABELS[stage]}
+        </h2>
+        <p className="text-sm text-muted tabular-nums">
+          <span aria-hidden="true">{apps.length}</span>
+          <span className="sr-only">
+            {apps.length} {apps.length === 1 ? "application" : "applications"}
+          </span>
+        </p>
+      </div>
       {apps.length === 0 ? (
         <p className="rounded-card border-2 border-dashed border-dash px-4 py-6 text-center text-sm text-muted">Nothing here yet</p>
       ) : (
@@ -172,7 +180,7 @@ export function TrackerBoard() {
             }}
           >
             {/* relative: the cards' sr-only text is absolutely positioned, and must scroll and clip with the board */}
-            <div className="relative grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
+            <div className="relative grid auto-cols-[minmax(12.5rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
               {STAGES.map((stage) => (
                 <Column key={stage} stage={stage} apps={columns[stage]} onMove={move} />
               ))}

@@ -37,7 +37,9 @@ test("shows five columns with their counts", async () => {
     ["Offer", "0"],
     ["Rejected", "0"],
   ]) {
-    expect(within(column(label)).getByRole("heading", { level: 2 })).toHaveTextContent(`${label} ${count}`);
+    // The count sits beside the heading, not in it, so heading navigation reads only the stage.
+    expect(within(column(label)).getByRole("heading", { level: 2, name: label })).toBeInTheDocument();
+    expect(within(column(label)).getByText(`${count} ${count === "1" ? "application" : "applications"}`)).toBeInTheDocument();
   }
   expect(within(column("Interview")).getByText("Nothing here yet")).toBeInTheDocument();
   expect(within(column("Saved")).getByRole("link", { name: "Junior Backend Developer" })).toHaveAttribute("href", "/applications/1");
@@ -52,7 +54,7 @@ test("Move to sends the new stage and keeps the card in the new column", async (
   fireEvent.change(select, { target: { value: "applied" } });
   expect(within(column("Applied")).getByRole("link", { name: "Junior Backend Developer" })).toBeInTheDocument();
   expect(mockUpdate).toHaveBeenCalledWith(1, { stage: "applied" });
-  await waitFor(() => expect(within(column("Applied")).getByRole("heading", { level: 2 })).toHaveTextContent("Applied 2"));
+  await waitFor(() => expect(within(column("Applied")).getByText("2 applications")).toBeInTheDocument());
   expect(within(column("Saved")).queryByRole("link", { name: "Junior Backend Developer" })).not.toBeInTheDocument();
 });
 
@@ -80,7 +82,7 @@ test("a card without a match says No score", async () => {
 test("a rejected card shows how far it got", async () => {
   mockList.mockResolvedValue([application(7, "rejected", "2027-01-10T08:00:00Z", { responded: true, date_applied: "2027-01-02" })]);
   render(<TrackerBoard />);
-  expect(await screen.findByText("1 application")).toBeInTheDocument();
+  expect(await screen.findByText("1 application", { selector: "header p" })).toBeInTheDocument();
   expect(within(column("Rejected")).getByText("Rejected after interview")).toBeInTheDocument();
 });
 
@@ -101,4 +103,11 @@ test("a failed load offers Try again", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Cannot reach the server.");
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("3 applications")).toBeInTheDocument();
+});
+
+test("the Move to menu is labelled like every other field", async () => {
+  mockList.mockResolvedValue(APPS);
+  render(<TrackerBoard />);
+  const select = (await screen.findByRole("combobox", { name: 'Move "Junior Backend Developer" to' })) as HTMLSelectElement;
+  expect(select.labels[0]).toHaveClass("font-semibold", "text-text");
 });
