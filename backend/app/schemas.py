@@ -50,7 +50,52 @@ class UserOut(BaseModel):
     name: str
     email: str
     target_role: str | None
+    key_skills: list[str]
     created_at: UtcDatetime
+
+    @field_validator("key_skills", mode="before")
+    @classmethod
+    def none_is_empty(cls, value: object) -> object:
+        return [] if value is None else value
+
+
+MAX_KEY_SKILLS = 30
+MAX_SKILL_LENGTH = 50
+
+
+class ProfileIn(BaseModel):
+    """PUT /me: the whole profile. Email and password are not changed here."""
+
+    name: str
+    target_role: str | None = None
+    key_skills: list[str] = []
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, value: str) -> str:
+        return _required(value, "Enter your name.", 100)
+
+    @field_validator("target_role")
+    @classmethod
+    def check_target_role(cls, value: str | None) -> str | None:
+        return _optional(value, 100)
+
+    @field_validator("key_skills")
+    @classmethod
+    def check_key_skills(cls, value: list[str]) -> list[str]:
+        skills: list[str] = []
+        seen: set[str] = set()
+        for raw in value:
+            skill = raw.strip()
+            if not skill or skill.casefold() in seen:
+                continue
+            if len(skill) > MAX_SKILL_LENGTH:
+                raise ValueError(f"Keep each skill under {MAX_SKILL_LENGTH} characters.")
+            seen.add(skill.casefold())
+            skills.append(skill)
+        if len(skills) > MAX_KEY_SKILLS:
+            raise ValueError(f"List up to {MAX_KEY_SKILLS} skills.")
+        return skills
 
 
 class TokenOut(BaseModel):

@@ -31,6 +31,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     target_role: Mapped[str | None] = mapped_column(String(100))
+    # FR-03 (M4 plan U2): a list of skill names; null means none were given.
+    key_skills: Mapped[list | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
