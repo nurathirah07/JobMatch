@@ -142,3 +142,96 @@ def test_get_missing_resume_is_404(client, make_user):
     response = client.get("/resumes/999", headers=make_user()["headers"])
     assert response.status_code == 404
     assert response.json()["detail"] == "Resume not found."
+
+
+# --- M4 Task 2: rename resume versions and choose the default (FR-06) ---
+
+
+def patch_resume(client, user, resume_id, **body):
+    return client.patch(f"/resumes/{resume_id}", json=body, headers=user["headers"])
+
+
+def defaults(client, user):
+    return [r["id"] for r in client.get("/resumes", headers=user["headers"]).json() if r["is_default"]]
+
+
+def test_rename_resume(client, make_user):
+    user = make_user()
+    resume = upload(client, user).json()
+    response = patch_resume(client, user, resume["id"], label="  CV for data roles ")
+    assert response.status_code == 200, response.text
+    assert response.json()["label"] == "CV for data roles"
+
+    response = patch_resume(client, user, resume["id"], label="   ")
+    assert response.status_code == 422
+    error = response.json()["detail"][0]
+    assert error["loc"][-1] == "label"
+    assert error["msg"].endswith("Enter a name for this resume.")
+
+
+def test_set_default_moves_it(client, make_user):
+    user = make_user()
+    first = upload(client, user).json()
+    second = upload(client, user).json()
+    assert defaults(client, user) == [first["id"]]
+
+    response = patch_resume(client, user, second["id"], is_default=True)
+    assert response.status_code == 200, response.text
+    assert response.json()["is_default"] is True
+    assert defaults(client, user) == [second["id"]]
+
+    assert patch_resume(client, user, second["id"], is_default=True).status_code == 200
+    assert defaults(client, user) == [second["id"]]
+
+
+def test_is_default_false_is_refused(client, make_user):
+    user = make_user()
+    resume = upload(client, user).json()
+    response = patch_resume(client, user, resume["id"], is_default=False)
+    assert response.status_code == 422
+    error = response.json()["detail"][0]
+    assert error["loc"][-1] == "is_default"
+    assert error["msg"].endswith("To change the default, set another resume as default.")
+
+
+def test_cannot_change_another_users_resume(client, make_user):
+    # Review Focus 4: another user's resume is not found, and their default stays.
+    user = make_user()
+    other = make_user(email="aina@example.com")
+    theirs = upload(client, other).json()
+    upload(client, other)
+    for body in ({"label": "Mine now"}, {"is_default": True}):
+        response = patch_resume(client, user, theirs["id"], **body)
+        assert response.status_code == 404
+        assert response.json() == {"detail": "Resume not found."}
+    assert defaults(client, other) == [theirs["id"]]
+    assert client.get(f"/resumes/{theirs['id']}", headers=other["headers"]).json()["label"] != "Mine now"
+
+
+def test_deleting_the_default_promotes_the_newest(client, make_user):
+    user = make_user()
+    first = upload(client, user).json()
+    second = upload(client, user).json()
+    third = upload(client, user).json()
+    assert defaults(client, user) == [first["id"]]
+
+    assert client.delete(f"/resumes/{first['id']}", headers=user["headers"]).status_code == 204
+    assert defaults(client, user) == [third["id"]]
+    assert second["id"] not in defaults(client, user)
+
+    # Deleting a resume that is not the default changes nothing.
+    assert client.delete(f"/resumes/{second['id']}", headers=user["headers"]).status_code == 204
+    assert defaults(client, user) == [third["id"]]
+
+
+def test_one_default_index(client, make_user, db_session):
+    from sqlalchemy.exc import IntegrityError
+
+    from app.models import Resume
+
+    user = make_user()
+    upload(client, user)
+    db_session.add(Resume(user_id=user["id"], label="Second", file_name="b.pdf", raw_text="x", is_default=True))
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()

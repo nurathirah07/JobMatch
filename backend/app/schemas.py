@@ -59,6 +59,25 @@ class UserOut(BaseModel):
         return [] if value is None else value
 
 
+class ResumePatchIn(BaseModel):
+    """PATCH /resumes/{id}: rename it, or make it the default (FR-06). Only `is_default: true` is allowed."""
+
+    label: str | None = None
+    is_default: bool | None = None
+
+    @field_validator("label")
+    @classmethod
+    def check_label(cls, value: str | None) -> str | None:
+        return None if value is None else _required(value, "Enter a name for this resume.", 100)
+
+    @field_validator("is_default")
+    @classmethod
+    def only_true(cls, value: bool | None) -> bool | None:
+        if value is False:
+            raise ValueError("To change the default, set another resume as default.")
+        return value
+
+
 MAX_KEY_SKILLS = 30
 MAX_SKILL_LENGTH = 50
 
