@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api";
 import { deleteApplication, getApplication, updateApplication } from "@/lib/endpoints";
 import { application } from "@/lib/fixtures";
+import { todayInMalaysia } from "@/lib/format";
 
 import { ApplicationDetail } from "./ApplicationDetail";
 
@@ -118,4 +119,51 @@ test("a bad id never calls the API", async () => {
   render(<ApplicationDetail />);
   expect(await screen.findByRole("alert")).toHaveTextContent("Application not found.");
   expect(mockGet).not.toHaveBeenCalled();
+});
+
+// --- M4 Task 10: follow-up date
+const followUp = () => screen.getByLabelText("Follow-up date");
+
+test("the follow-up date field allows today or later and says where it shows", async () => {
+  render(<ApplicationDetail />);
+  expect(await screen.findByLabelText("Follow-up date")).toHaveAttribute("min", todayInMalaysia());
+  expect(screen.getByText("The dashboard lists it when it is 3 days away or less.")).toBeInTheDocument();
+});
+
+test("a new follow-up date is sent", async () => {
+  mockUpdate.mockResolvedValue({ ...APP, follow_up_date: "2099-01-20" });
+  render(<ApplicationDetail />);
+  fireEvent.change(await screen.findByLabelText("Follow-up date"), { target: { value: "2099-01-20" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(3, { follow_up_date: "2099-01-20" }));
+  expect(await screen.findByText("Saved.")).toBeInTheDocument();
+});
+
+test("clearing the follow-up date sends null", async () => {
+  mockGet.mockResolvedValue({ ...APP, follow_up_date: "2099-01-20" });
+  mockUpdate.mockResolvedValue({ ...APP, follow_up_date: null });
+  render(<ApplicationDetail />);
+  expect(await screen.findByLabelText("Follow-up date")).toHaveValue("2099-01-20");
+  fireEvent.change(followUp(), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(3, { follow_up_date: null }));
+});
+
+test("an unchanged follow-up date is not sent", async () => {
+  mockGet.mockResolvedValue({ ...APP, follow_up_date: "2099-01-20" });
+  mockUpdate.mockResolvedValue({ ...APP, follow_up_date: "2099-01-20", notes: "Call back" });
+  render(<ApplicationDetail />);
+  fireEvent.change(await screen.findByLabelText("Notes (optional)"), { target: { value: "Call back" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(3, { notes: "Call back" }));
+});
+
+test("the server's past-date message shows under the follow-up field", async () => {
+  mockUpdate.mockRejectedValue(new ApiError(422, "Check the highlighted fields.", { follow_up_date: "The follow-up date cannot be in the past." }));
+  render(<ApplicationDetail />);
+  fireEvent.change(await screen.findByLabelText("Follow-up date"), { target: { value: "2027-01-01" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  expect(await screen.findByText("The follow-up date cannot be in the past.")).toBeInTheDocument();
+  expect(followUp()).toHaveAttribute("aria-invalid", "true");
+  expect(followUp()).toHaveFocus();
 });

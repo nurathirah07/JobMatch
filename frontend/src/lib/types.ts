@@ -95,6 +95,7 @@ export type Stats = {
 export type ApplicationPatch = Partial<{
   stage: Stage;
   date_applied: string | null;
+  follow_up_date: string | null;
   contact_name: string | null;
   notes: string | null;
 }>;
