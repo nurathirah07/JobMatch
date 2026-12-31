@@ -84,3 +84,28 @@ export function validateApplication(values: ApplicationValues): Partial<Record<k
     notes: lengthError(values.notes, 5000),
   });
 }
+
+type ProfileValues = { name: string; target_role: string; key_skills: string };
+
+const MAX_KEY_SKILLS = 30;
+const MAX_SKILL_LENGTH = 50;
+
+/** Key skills typed as "Python, SQL": trimmed, with empty entries dropped. The server drops repeats. */
+export function splitSkills(text: string): string[] {
+  return text
+    .split(",")
+    .map((skill) => skill.trim())
+    .filter(Boolean);
+}
+
+export function validateProfile(values: ProfileValues): Partial<Record<keyof ProfileValues, string>> {
+  const skills = splitSkills(values.key_skills);
+  let skillsError: string | undefined;
+  if (skills.some((skill) => skill.length > MAX_SKILL_LENGTH)) skillsError = `Keep each skill under ${MAX_SKILL_LENGTH} characters.`;
+  else if (new Set(skills.map((skill) => skill.toLowerCase())).size > MAX_KEY_SKILLS) skillsError = `List up to ${MAX_KEY_SKILLS} skills.`;
+  return compact({
+    name: values.name.trim() ? undefined : "Enter your name.",
+    target_role: lengthError(values.target_role, 100),
+    key_skills: skillsError,
+  });
+}

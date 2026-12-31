@@ -15,7 +15,12 @@ type AuthValue = {
   user: User | null;
   login(email: string, password: string): Promise<void>;
   register(input: RegisterInput): Promise<void>;
-  logout(): void;
+  /** Signs out and opens `to` (the login page unless given). */
+  logout(to?: string): void;
+  /** Where the app pages send a signed-out visitor: the login page, or where logout was told to go. */
+  signedOutTo: string;
+  /** Replaces the signed-in user, after a profile save. */
+  updateUser(user: User): void;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -24,16 +29,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<Status>("loading");
+  const [signedOutTo, setSignedOutTo] = useState("/login");
 
-  const signOut = useCallback(() => {
-    clearToken();
-    setUser(null);
-    setStatus("anonymous");
-    router.replace("/login");
-  }, [router]);
+  const signOut = useCallback(
+    (to: string = "/login") => {
+      clearToken();
+      setUser(null);
+      setStatus("anonymous");
+      setSignedOutTo(to);
+      router.replace(to);
+    },
+    [router],
+  );
 
   useEffect(() => {
-    setUnauthorizedHandler(signOut);
+    setUnauthorizedHandler(() => signOut());
     let cancelled = false;
     const check = getToken() ? endpoints.getMe() : Promise.reject(new Error("no token"));
     check.then(
@@ -65,7 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [login],
   );
 
-  const value = useMemo(() => ({ status, user, login, register, logout: signOut }), [status, user, login, register, signOut]);
+  const value = useMemo(
+    () => ({ status, user, login, register, logout: signOut, signedOutTo, updateUser: setUser }),
+    [status, user, login, register, signOut, signedOutTo],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

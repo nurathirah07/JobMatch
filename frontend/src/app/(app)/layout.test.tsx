@@ -10,7 +10,7 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/resumes",
 }));
 jest.mock("@/lib/auth", () => ({
-  useAuth: () => ({ status: mockStatus, user: null, logout: jest.fn() }),
+  useAuth: () => ({ status: mockStatus, user: null, logout: jest.fn(), signedOutTo: "/login" }),
 }));
 
 function renderLayout() {
