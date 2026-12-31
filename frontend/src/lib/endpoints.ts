@@ -1,5 +1,5 @@
 import { apiFetch, setToken } from "./api";
-import type { Application, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ProfileInput, ResumeDetail, Stats, User } from "./types";
+import type { Application, ApplicationFilters, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ProfileInput, ResumeDetail, Stats, User } from "./types";
 
 export async function login(email: string, password: string): Promise<void> {
   const body = new URLSearchParams({ username: email, password });
@@ -63,8 +63,11 @@ export function getMatch(id: number): Promise<Match> {
   return apiFetch<Match>(`/match/${id}`);
 }
 
-export function listApplications(): Promise<Application[]> {
-  return apiFetch<Application[]>("/applications");
+export function listApplications(filters: ApplicationFilters = {}): Promise<Application[]> {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
+  const search = query.toString();
+  return apiFetch<Application[]>(search ? `/applications?${search}` : "/applications");
 }
 
 export function getApplication(id: number): Promise<Application> {

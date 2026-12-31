@@ -92,6 +92,9 @@ export type Stats = {
   by_resume: ResumeStats[];
 };
 
+/** Tracker filters (FR-18); a filter that is not set is left out of the request. */
+export type ApplicationFilters = Partial<{ company: string; stage: Stage; from: string; to: string }>;
+
 export type ApplicationPatch = Partial<{
   stage: Stage;
   date_applied: string | null;

@@ -8,7 +8,7 @@ import {
   SLOW_REQUEST_MS,
   subscribeSlowRequests,
 } from "./api";
-import { extractJob } from "./endpoints";
+import { extractJob, listApplications } from "./endpoints";
 
 const fetchMock = jest.fn();
 const reply = (status: number, body?: unknown) => ({
@@ -181,5 +181,21 @@ describe("slow requests", () => {
     await jest.advanceTimersByTimeAsync(4000);
     expect((await request).status).toBe(0);
     expect(heard).toEqual([true, false]);
+  });
+});
+
+describe("listApplications", () => {
+  test("sends only the filters that are set", async () => {
+    fetchMock.mockResolvedValue(reply(200, []));
+    await listApplications({ company: "Kedai Data", stage: "applied", from: "2027-01-01" });
+    const url = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(url.pathname).toBe("/applications");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ company: "Kedai Data", stage: "applied", from: "2027-01-01" });
+  });
+
+  test("with no filters there is no query string", async () => {
+    fetchMock.mockResolvedValue(reply(200, []));
+    await listApplications({ company: "", to: undefined });
+    expect(new URL(fetchMock.mock.calls[0][0] as string).search).toBe("");
   });
 });
