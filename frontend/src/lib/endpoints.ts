@@ -38,6 +38,10 @@ export function uploadResume(file: File, label?: string): Promise<Resume> {
   return apiFetch<Resume>("/resumes", { method: "POST", body });
 }
 
+export function updateResume(id: number, patch: { label?: string; is_default?: true }): Promise<Resume> {
+  return apiFetch<Resume>(`/resumes/${id}`, { method: "PATCH", json: patch });
+}
+
 export function deleteResume(id: number): Promise<void> {
   return apiFetch<void>(`/resumes/${id}`, { method: "DELETE" });
 }

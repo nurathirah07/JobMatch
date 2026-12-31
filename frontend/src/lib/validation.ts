@@ -109,3 +109,8 @@ export function validateProfile(values: ProfileValues): Partial<Record<keyof Pro
     key_skills: skillsError,
   });
 }
+
+/** A resume's new name, or the message to show under the field. */
+export function validateResumeName(label: string): string | undefined {
+  return label.trim() ? undefined : "Enter a name for this resume.";
+}

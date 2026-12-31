@@ -1,4 +1,11 @@
-import { validateApplication, validateJob, validateLogin, validateRegister, validateResumeFile } from "./validation";
+import {
+  validateApplication,
+  validateJob,
+  validateLogin,
+  validateRegister,
+  validateResumeFile,
+  validateResumeName,
+} from "./validation";
 
 const ok = { name: "Siti", email: "siti@example.com", password: "secret123", confirmPassword: "secret123" };
 type RegisterCase = [Partial<typeof ok>, keyof typeof ok, string];
@@ -67,4 +74,9 @@ test("an application's contact and notes keep the server's limits", () => {
     contact_name: "Use at most 200 characters.",
     notes: "Use at most 5000 characters.",
   });
+});
+
+test("a resume name needs more than spaces", () => {
+  expect(validateResumeName("   ")).toBe("Enter a name for this resume.");
+  expect(validateResumeName("Siti CV final")).toBeUndefined();
 });
