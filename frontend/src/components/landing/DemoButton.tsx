@@ -28,8 +28,8 @@ export function DemoButton() {
     try {
       // Through the auth context, so the app pages see the demo user as logged in.
       await login(email!, password!);
-      // Stays "opening" while the tracker loads, so it cannot be pressed twice.
-      router.push("/tracker");
+      // Stays "opening" while the dashboard loads, so it cannot be pressed twice.
+      router.push("/dashboard");
     } catch (caught) {
       setError(errorMessage(caught));
       setOpening(false);

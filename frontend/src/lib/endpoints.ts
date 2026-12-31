@@ -1,5 +1,5 @@
 import { apiFetch, setToken } from "./api";
-import type { Application, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ResumeDetail, User } from "./types";
+import type { Application, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ProfileInput, ResumeDetail, Stats, User } from "./types";
 
 export async function login(email: string, password: string): Promise<void> {
   const body = new URLSearchParams({ username: email, password });
@@ -13,6 +13,14 @@ export function register(input: { name: string; email: string; password: string 
 
 export function getMe(): Promise<User> {
   return apiFetch<User>("/me");
+}
+
+export function updateMe(input: ProfileInput): Promise<User> {
+  return apiFetch<User>("/me", { method: "PUT", json: input });
+}
+
+export function deleteMe(): Promise<void> {
+  return apiFetch<void>("/me", { method: "DELETE" });
 }
 
 export function listResumes(): Promise<Resume[]> {
@@ -70,4 +78,8 @@ export function updateApplication(id: number, patch: ApplicationPatch): Promise<
 
 export function deleteApplication(id: number): Promise<void> {
   return apiFetch<void>(`/applications/${id}`, { method: "DELETE" });
+}
+
+export function getStats(): Promise<Stats> {
+  return apiFetch<Stats>("/stats");
 }

@@ -3,8 +3,11 @@ export type User = {
   name: string;
   email: string;
   target_role: string | null;
+  key_skills: string[];
   created_at: string;
 };
+
+export type ProfileInput = { name: string; target_role: string | null; key_skills: string[] };
 
 export type SectionKey = "skills" | "education" | "experience" | "projects";
 
@@ -70,6 +73,23 @@ export type Application = {
   job: Match["job"];
   resume: Match["resume"] | null;
   match: { id: number; total_score: number } | null;
+};
+
+/** One resume version's sent applications (Applied or later) and how many got a response. */
+export type ResumeStats = { resume_id: number; label: string; applications: number; responses: number };
+
+/** GET /stats. Rates are 0 to 1, or null when nothing could be counted yet. */
+export type Stats = {
+  total: number;
+  by_stage: Record<Stage, number>;
+  response_rate: number | null;
+  offer_rate: number | null;
+  interview_to_offer: number | null;
+  average_score: number | null;
+  follow_ups_due: Application[];
+  overdue: Application[];
+  stale: Application[];
+  by_resume: ResumeStats[];
 };
 
 export type ApplicationPatch = Partial<{

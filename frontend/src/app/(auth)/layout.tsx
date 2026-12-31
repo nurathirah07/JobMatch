@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    if (status === "authenticated") router.replace("/resumes");
+    if (status === "authenticated") router.replace("/dashboard");
   }, [status, router]);
 
   return (
