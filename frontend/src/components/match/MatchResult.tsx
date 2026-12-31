@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { MissingSkillsDiff } from "@/components/match/MissingSkillsDiff";
+import { Suggestions } from "@/components/match/Suggestions";
 import { SaveApplication } from "@/components/match/SaveApplication";
 import { ScoreBreakdown } from "@/components/match/ScoreBreakdown";
 import { ScoreLine } from "@/components/match/ScoreLine";
@@ -89,7 +90,10 @@ export function MatchResult() {
           <ScoreLine score={match.total_score} />
           <ScoreBreakdown match={match} />
           {match.missing.length > 0 ? (
-            <MissingSkillsDiff missing={match.missing} />
+            <>
+              <MissingSkillsDiff missing={match.missing} />
+              <Suggestions matchId={match.id} missing={match.missing} saved={match.suggestions} />
+            </>
           ) : (
             match.keyword_score === 1 && <Alert tone="success">Your resume has every skill this job names.</Alert>
           )}

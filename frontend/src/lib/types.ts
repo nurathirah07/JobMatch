@@ -54,8 +54,13 @@ export type Match = {
   warning: string | null;
   /** The application saved for this job, if any. */
   application_id: number | null;
+  /** Null until the user first asks for rewrite suggestions. */
+  suggestions: Suggestion[] | null;
   created_at: string;
 };
+
+/** One rewritten resume bullet (FR-12). `added_keywords` are ticked skills the rewrite adds. */
+export type Suggestion = { original: string; rewritten: string; added_keywords: string[] };
 
 export type Stage = "saved" | "applied" | "interview" | "offer" | "rejected";
 

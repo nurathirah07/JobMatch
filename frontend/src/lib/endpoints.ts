@@ -1,5 +1,5 @@
 import { apiFetch, setToken } from "./api";
-import type { Application, ApplicationFilters, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ProfileInput, ResumeDetail, Stats, User } from "./types";
+import type { Application, ApplicationFilters, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ProfileInput, ResumeDetail, Stats, Suggestion, User } from "./types";
 
 export async function login(email: string, password: string): Promise<void> {
   const body = new URLSearchParams({ username: email, password });
@@ -53,6 +53,11 @@ export function createJob(input: JobInput): Promise<Job> {
 /** Fills in a job from a pasted post or one link to it (M3 Task 12). */
 export function extractJob(input: { text: string } | { url: string }): Promise<JobExtract> {
   return apiFetch<JobExtract>("/jobs/extract", { method: "POST", json: input, slowByDesign: true });
+}
+
+/** FR-12: Gemini rewrites resume bullets with only the skills the user ticked. */
+export function requestSuggestions(matchId: number, skills: string[]): Promise<Suggestion[]> {
+  return apiFetch<Suggestion[]>(`/match/${matchId}/suggestions`, { method: "POST", json: { skills }, slowByDesign: true });
 }
 
 export function createMatch(resumeId: number, jobId: number): Promise<Match> {

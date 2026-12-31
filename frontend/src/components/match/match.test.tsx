@@ -1,14 +1,15 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { ApiError } from "@/lib/api";
-import { createApplication, getMatch } from "@/lib/endpoints";
-import type { Match } from "@/lib/types";
+import { createApplication, getMatch, requestSuggestions } from "@/lib/endpoints";
+import type { Match, Suggestion } from "@/lib/types";
 
 import { MatchResult } from "./MatchResult";
 import { MissingSkillsDiff } from "./MissingSkillsDiff";
 import { ScoreBreakdown } from "./ScoreBreakdown";
 import { ScoreLine } from "./ScoreLine";
 import { SkillsRoute } from "./SkillsRoute";
+import { Suggestions } from "./Suggestions";
 
 let mockId = "5";
 
@@ -18,10 +19,12 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/lib/endpoints", () => ({
   getMatch: jest.fn(),
   createApplication: jest.fn(),
+  requestSuggestions: jest.fn(),
 }));
 
 const mockGetMatch = getMatch as jest.MockedFunction<typeof getMatch>;
 const mockCreateApplication = createApplication as jest.MockedFunction<typeof createApplication>;
+const mockSuggest = requestSuggestions as jest.MockedFunction<typeof requestSuggestions>;
 
 const MATCH: Match = {
   id: 5,
@@ -36,6 +39,7 @@ const MATCH: Match = {
   job: { id: 9, title: "Junior Backend Developer", company: "Kedai Data", location: "Kuala Lumpur", url: null },
   warning: null,
   application_id: null,
+  suggestions: null,
   created_at: "2026-12-23T08:00:00Z",
 };
 
@@ -43,6 +47,7 @@ beforeEach(() => {
   mockId = "5";
   mockGetMatch.mockReset();
   mockCreateApplication.mockReset();
+  mockSuggest.mockReset();
 });
 
 test("ScoreLine labels the score and puts the marker at the score", () => {
@@ -196,4 +201,104 @@ test("a failed save shows the error and keeps the button", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Save as application" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Cannot reach the server. Check your connection and try again.");
   expect(screen.getByRole("button", { name: "Save as application" })).toBeEnabled();
+});
+
+// --- M4 Task 12: rewrite suggestions
+const REWRITE: Suggestion = {
+  original: "Built a <b>REST</b> API for orders",
+  rewritten: "Built a REST API for orders and shipped it in Docker",
+  added_keywords: ["Docker"],
+};
+
+function renderSuggestions(saved: Suggestion[] | null = null) {
+  render(<Suggestions matchId={5} missing={["Docker", "AWS", "Kubernetes"]} saved={saved} />);
+}
+
+const box = (skill: string) => screen.getByRole("checkbox", { name: skill });
+
+test("MatchResult shows no suggestions when no skill is missing", async () => {
+  mockGetMatch.mockResolvedValue({ ...MATCH, matched: ["Python", "React", "Kubernetes"], missing: [], keyword_score: 1 });
+  render(<MatchResult />);
+  await screen.findByRole("heading", { name: "Junior Backend Developer" });
+  expect(screen.queryByRole("heading", { name: "Rewrite suggestions" })).not.toBeInTheDocument();
+});
+
+test("Suggest rewrites waits for a tick and sends only the ticked skills", async () => {
+  mockSuggest.mockResolvedValue([REWRITE]);
+  renderSuggestions();
+  expect(screen.getByRole("group", { name: "Do you have these skills?" })).toHaveAccessibleDescription(
+    "Gemini receives your experience and project bullets and the skills you tick, never your name or contact details.",
+  );
+  expect(box("Docker")).not.toBeChecked();
+  const ask = screen.getByRole("button", { name: "Suggest rewrites" });
+  expect(ask).toBeDisabled();
+  fireEvent.click(box("Docker"));
+  fireEvent.click(box("AWS"));
+  fireEvent.click(box("AWS"));
+  fireEvent.click(ask);
+  await waitFor(() => expect(mockSuggest).toHaveBeenCalledWith(5, ["Docker"]));
+});
+
+test("while Gemini works, the page says so", async () => {
+  mockSuggest.mockReturnValue(new Promise(() => {}));
+  renderSuggestions();
+  fireEvent.click(box("Docker"));
+  fireEvent.click(screen.getByRole("button", { name: "Suggest rewrites" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("Asking Gemini…");
+});
+
+test("a rewrite shows as a - line and a + line, as plain text, with what it adds", async () => {
+  mockSuggest.mockResolvedValue([REWRITE]);
+  renderSuggestions();
+  fireEvent.click(box("Docker"));
+  fireEvent.click(screen.getByRole("button", { name: "Suggest rewrites" }));
+
+  expect(await screen.findByText("Built a <b>REST</b> API for orders")).toBeInTheDocument();
+  expect(document.querySelector("b")).toBeNull();
+  expect(screen.getByText("Built a REST API for orders and shipped it in Docker")).toBeInTheDocument();
+  expect(screen.getByText("Adds: Docker")).toBeInTheDocument();
+  expect(screen.getByText("Keep a rewrite only if it is true for you.")).toBeInTheDocument();
+  expect(screen.queryByText("Replace each highlighted part with a real detail, or remove it.")).not.toBeInTheDocument();
+});
+
+test("placeholders are highlighted and the block says to replace them", async () => {
+  mockSuggest.mockResolvedValue([
+    { original: "Ran deployments", rewritten: "Cut deploy time by [add number] with Docker on [add detail]", added_keywords: ["Docker", "AWS"] },
+  ]);
+  renderSuggestions();
+  fireEvent.click(box("Docker"));
+  fireEvent.click(screen.getByRole("button", { name: "Suggest rewrites" }));
+
+  expect(await screen.findByText("Adds: Docker, AWS")).toBeInTheDocument();
+  const marks = Array.from(document.querySelectorAll("mark")).map((mark) => mark.textContent);
+  expect(marks).toEqual(["[add number]", "[add detail]"]);
+  expect(screen.getByText("Replace each highlighted part with a real detail, or remove it.")).toBeInTheDocument();
+});
+
+test("an empty answer says no bullet could honestly include the skills", async () => {
+  mockSuggest.mockResolvedValue([]);
+  renderSuggestions();
+  fireEvent.click(box("Kubernetes"));
+  fireEvent.click(screen.getByRole("button", { name: "Suggest rewrites" }));
+  expect(await screen.findByText("No bullet could honestly include those skills.")).toBeInTheDocument();
+});
+
+test("a failure shows the server's message and keeps the question", async () => {
+  mockSuggest.mockRejectedValue(new ApiError(502, "Gemini could not write suggestions. Try again in a minute."));
+  renderSuggestions();
+  fireEvent.click(box("Docker"));
+  fireEvent.click(screen.getByRole("button", { name: "Suggest rewrites" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Gemini could not write suggestions. Try again in a minute.");
+  expect(box("Docker")).toBeChecked();
+  expect(screen.getByRole("button", { name: "Suggest rewrites" })).toBeEnabled();
+});
+
+test("saved suggestions show on load, and Suggest again goes back to the question", async () => {
+  mockGetMatch.mockResolvedValue({ ...MATCH, suggestions: [REWRITE] });
+  render(<MatchResult />);
+  expect(await screen.findByText("Adds: Docker")).toBeInTheDocument();
+  expect(screen.queryByRole("group", { name: "Do you have these skills?" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Suggest again" }));
+  expect(screen.getByRole("group", { name: "Do you have these skills?" })).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "Kubernetes" })).toHaveFocus();
 });
