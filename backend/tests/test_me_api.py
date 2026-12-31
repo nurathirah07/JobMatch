@@ -1,7 +1,9 @@
+from datetime import date
+
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.models import Base
+from app.models import AiUsage, Base
 from tests.test_applications_api import save, saved_match
 from tests.test_resumes_api import upload
 
@@ -57,6 +59,8 @@ def test_delete_account_leaves_no_rows(client, make_user, db_session):
     _, _, match = saved_match(client, user)
     assert save(client, user, match["id"]).status_code == 201
     other_resume = upload(client, other).json()
+    db_session.add(AiUsage(user_id=user["id"], day=date(2027, 1, 11), kind="suggest", count=2))
+    db_session.commit()
 
     response = client.delete("/me", headers=user["headers"])
     assert response.status_code == 204

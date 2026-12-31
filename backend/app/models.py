@@ -148,13 +148,17 @@ class Skill(Base):
     exact_case: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
-class ExtractUsage(Base):
-    """How many times a user filled in a job from a post or link on one Malaysia day (M3 Task 12)."""
+class AiUsage(Base):
+    """How many times a user used one AI feature on one Malaysian day (M4 plan U8).
 
-    __tablename__ = "extract_usage"
-    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_extract_usage_user_day"),)
+    `kind` is "extract" (job fill-in, M3 Task 12) or "suggest" (bullet suggestions, M4 Task 6).
+    """
+
+    __tablename__ = "ai_usage"
+    __table_args__ = (UniqueConstraint("user_id", "day", "kind", name="uq_ai_usage_user_day_kind"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = _user_fk()
     day: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(20))
     count: Mapped[int] = mapped_column(Integer, default=0)
