@@ -277,6 +277,19 @@ class MatchJobOut(BaseModel):
     url: str | None
 
 
+class Suggestion(BaseModel):
+    """One rewritten resume bullet (FR-12); also the JSON shape Gemini answers in."""
+
+    original: str
+    rewritten: str
+    added_keywords: list[str]
+
+
+class SuggestionsIn(BaseModel):
+    # The missing skills the user says they have (M4 plan U3). Checked against the match in the route.
+    skills: list[str]
+
+
 class MatchOut(BaseModel):
     id: int
     total_score: int
@@ -292,6 +305,8 @@ class MatchOut(BaseModel):
     created_at: UtcDatetime
     # The application saved for this match's job, if any.
     application_id: int | None
+    # None until the user first asks for suggestions.
+    suggestions: list[Suggestion] | None
 
 
 class ApplicationCreateIn(BaseModel):
