@@ -349,3 +349,27 @@ class ApplicationPatchIn(BaseModel):
     @classmethod
     def check_notes(cls, value: str | None) -> str | None:
         return _optional(value, 5000)
+
+
+class ResumeStatsOut(BaseModel):
+    """One resume version's sent applications and how many got a response (M4 plan U6)."""
+
+    resume_id: int
+    label: str
+    applications: int
+    responses: int
+
+
+class StatsOut(BaseModel):
+    """GET /stats (FR-19). Rates are 0 to 1, or None when nothing could be counted yet."""
+
+    total: int
+    by_stage: dict[Stage, int]
+    response_rate: float | None
+    offer_rate: float | None
+    interview_to_offer: float | None
+    average_score: int | None
+    follow_ups_due: list[ApplicationOut]
+    overdue: list[ApplicationOut]
+    stale: list[ApplicationOut]
+    by_resume: list[ResumeStatsOut]
