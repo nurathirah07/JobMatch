@@ -331,6 +331,7 @@ class ApplicationPatchIn(BaseModel):
     date_applied: date | None = None
     contact_name: str | None = None
     notes: str | None = None
+    follow_up_date: date | None = None
 
     @field_validator("stage", mode="before")
     @classmethod

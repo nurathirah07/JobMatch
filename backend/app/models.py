@@ -123,6 +123,8 @@ class Application(Base):
         default=Stage.saved,
     )
     responded: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Sticky like `responded`: true once the stage became Offer (M4 plan U4).
+    offered: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     date_applied: Mapped[date | None] = mapped_column(Date)
     follow_up_date: Mapped[date | None] = mapped_column(Date)
     contact_name: Mapped[str | None] = mapped_column(String(200))
