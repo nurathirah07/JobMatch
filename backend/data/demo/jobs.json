@@ -7,7 +7,8 @@
     "days_ago": 12,
     "contact_name": "Puan Faridah",
     "notes": "Technical interview on Thursday. Revise SQL joins and indexes.",
-    "text": "Kedai Data builds stock and sales reports for 300 retail shops across Malaysia. We are hiring a junior backend developer to join a team of five. You will build and maintain APIs in Python with FastAPI, design tables in PostgreSQL, and package services with Docker. Every change goes through Git, and a teammate reads it before it ships. You will work closely with our two frontend developers and our product owner, and you will be on call one week in six with a senior engineer beside you. We expect fresh graduates to know Python well and to have written real SQL. Experience with REST API design is a plus. We offer a laptop, flexible hours and a yearly training budget of RM 3,000."
+    "text": "Kedai Data builds stock and sales reports for 300 retail shops across Malaysia. We are hiring a junior backend developer to join a team of five. You will build and maintain APIs in Python with FastAPI, design tables in PostgreSQL, and package services with Docker. Every change goes through Git, and a teammate reads it before it ships. You will work closely with our two frontend developers and our product owner, and you will be on call one week in six with a senior engineer beside you. We expect fresh graduates to know Python well and to have written real SQL. Experience with REST API design is a plus. We offer a laptop, flexible hours and a yearly training budget of RM 3,000.",
+    "follow_up_in_days": 1
   },
   {
     "title": "Frontend Developer",
@@ -17,7 +18,9 @@
     "days_ago": 6,
     "contact_name": null,
     "notes": null,
-    "text": "Laman Kreatif designs and builds websites for small businesses and non-profits. We are looking for a frontend developer who cares about how pages look and feel on a phone. You will turn designs from Figma into React components written in TypeScript, style them with CSS, and keep the HTML clean and accessible. You will write tests with Jest for anything that holds logic. Our team is six people, and you will pair with a designer every week. A portfolio of two or three sites you built is more important to us than grades. The role is hybrid, three days in our office near the LRT station."
+    "text": "Laman Kreatif designs and builds websites for small businesses and non-profits. We are looking for a frontend developer who cares about how pages look and feel on a phone. You will turn designs from Figma into React components written in TypeScript, style them with CSS, and keep the HTML clean and accessible. You will write tests with Jest for anything that holds logic. Our team is six people, and you will pair with a designer every week. A portfolio of two or three sites you built is more important to us than grades. The role is hybrid, three days in our office near the LRT station.",
+    "follow_up_in_days": 3,
+    "resume": "v2"
   },
   {
     "title": "Full Stack Developer",
@@ -34,10 +37,11 @@
     "company": "Angka Insight Sdn Bhd",
     "location": "Kuala Lumpur",
     "stage": "applied",
-    "days_ago": 9,
+    "days_ago": 20,
     "contact_name": null,
     "notes": "Applied through the company site.",
-    "text": "Angka Insight helps insurance and retail clients understand their customers. As a data analyst you will pull data with SQL, clean and explore it in Python, and build dashboards in Power BI that managers read every Monday. You should be comfortable with Excel for quick checks and with basic statistics such as averages, spread and simple tests. You will present your findings to clients, so clear writing matters. Degree in computer science, statistics or a related field. Fresh graduates are welcome to apply."
+    "text": "Angka Insight helps insurance and retail clients understand their customers. As a data analyst you will pull data with SQL, clean and explore it in Python, and build dashboards in Power BI that managers read every Monday. You should be comfortable with Excel for quick checks and with basic statistics such as averages, spread and simple tests. You will present your findings to clients, so clear writing matters. Degree in computer science, statistics or a related field. Fresh graduates are welcome to apply.",
+    "resume": "v2"
   },
   {
     "title": "DevOps Engineer",
@@ -67,7 +71,8 @@
     "days_ago": 30,
     "contact_name": "Ms Lee",
     "notes": "Rejected after the second interview. Ask for feedback.",
-    "text": "The Sistem Jaya graduate programme takes twelve fresh graduates each year into our core banking team. Over eighteen months you will rotate through three squads. Our services are written in Java with Spring Boot and store data in SQL databases. Teams work in two-week sprints and use Git for every change. You will get classroom training in your first month, then join a squad with a buddy. We look for strong fundamentals, a curious mind and a degree in computer science or software engineering with good results."
+    "text": "The Sistem Jaya graduate programme takes twelve fresh graduates each year into our core banking team. Over eighteen months you will rotate through three squads. Our services are written in Java with Spring Boot and store data in SQL databases. Teams work in two-week sprints and use Git for every change. You will get classroom training in your first month, then join a squad with a buddy. We look for strong fundamentals, a curious mind and a degree in computer science or software engineering with good results.",
+    "resume": "v2"
   },
   {
     "title": "QA Engineer",
@@ -77,7 +82,8 @@
     "days_ago": 15,
     "contact_name": "Encik Danial",
     "notes": "Online test passed. Panel interview next week.",
-    "text": "Ujian Pintar tests web and mobile apps for e-commerce companies. As a QA engineer you will write test plans, run them, and turn the repeated ones into automated tests with Selenium and Python. You will log bugs in Jira with clear steps to reproduce them and check fixes before each release. Some tests need data set up through SQL. We train new joiners on our own framework, so the right attitude matters more than years of experience. Fresh graduates who like finding what breaks are welcome."
+    "text": "Ujian Pintar tests web and mobile apps for e-commerce companies. As a QA engineer you will write test plans, run them, and turn the repeated ones into automated tests with Selenium and Python. You will log bugs in Jira with clear steps to reproduce them and check fixes before each release. Some tests need data set up through SQL. We train new joiners on our own framework, so the right attitude matters more than years of experience. Fresh graduates who like finding what breaks are welcome.",
+    "resume": "v2"
   },
   {
     "title": "Junior Web Developer",
@@ -87,6 +93,7 @@
     "days_ago": 4,
     "contact_name": null,
     "notes": null,
-    "text": "Teras Web builds and looks after websites for hotels and travel agents in Johor and Singapore. You will build pages with HTML, CSS and JavaScript, add features to sites written in PHP with MySQL, and update themes in WordPress. Most work comes in small tickets, so you will often finish two or three in a day. You will learn to talk to clients over video calls and to estimate how long a change takes. We are a team of eight, and we finish at six."
+    "text": "Teras Web builds and looks after websites for hotels and travel agents in Johor and Singapore. You will build pages with HTML, CSS and JavaScript, add features to sites written in PHP with MySQL, and update themes in WordPress. Most work comes in small tickets, so you will often finish two or three in a day. You will learn to talk to clients over video calls and to estimate how long a change takes. We are a team of eight, and we finish at six.",
+    "follow_up_in_days": -1
   }
 ]
