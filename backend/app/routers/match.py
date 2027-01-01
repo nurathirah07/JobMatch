@@ -118,7 +118,7 @@ def create_suggestions(
             raise _skills_error(NOT_MISSING)
         if missing[key] not in skills:
             skills.append(missing[key])
-    bullets = resume_bullets(db.get(Resume, match.resume_id).sections)
+    bullets = resume_bullets(db.get(Resume, match.resume_id).sections, name=user.name)
     if not bullets:
         raise HTTPException(status_code=422, detail=NO_BULLETS)
     if ask is None:
