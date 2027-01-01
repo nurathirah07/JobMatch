@@ -3,13 +3,13 @@
 A user has dozens of applications, not thousands, so one query loads them and Python counts.
 """
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.clock import KUALA_LUMPUR, today
+from app.clock import malaysian_day, today
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import Application, Stage, User
@@ -41,13 +41,6 @@ def _weekly(sent: list[Application], day: date) -> list[WeekCount]:
     return [WeekCount(week_start=monday, count=count) for monday, count in counts.items()]
 
 
-def _malaysian_day(moment: datetime) -> date:
-    # SQLite hands back naive datetimes; they were stored in UTC.
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(KUALA_LUMPUR).date()
-
-
 @router.get("/stats", response_model=StatsOut)
 def read_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> StatsOut:
     applications = list(db.scalars(select(Application).where(Application.user_id == user.id)).unique())
@@ -64,7 +57,7 @@ def read_stats(user: User = Depends(get_current_user), db: Session = Depends(get
     overdue = [a for a in with_follow_up if a.follow_up_date < day]
     stale_before = day - timedelta(days=STALE_AFTER_DAYS)
     stale = sorted(
-        (a for a in open_ones if a.stage in STALE_STAGES and _malaysian_day(a.updated_at) < stale_before),
+        (a for a in open_ones if a.stage in STALE_STAGES and malaysian_day(a.updated_at) < stale_before),
         key=lambda a: (a.updated_at, a.id),
     )
 

@@ -1,5 +1,13 @@
+import csv
+import io
+from datetime import date, datetime, timezone
+
+import pytest
 from sqlalchemy import inspect
 
+import app.routers.applications as applications_router
+from app.models import Application, JobDescription, Stage
+from app.services.export import safe_cell
 from tests.test_match_api import make_match
 from tests.test_resumes_api import upload
 
@@ -380,3 +388,100 @@ def test_bad_filters(client, make_user):
     assert response.status_code == 422
     error = response.json()["detail"][0]
     assert (error["loc"][-1], error["msg"]) == ("from", "The start date must be on or before the end date.")
+
+
+# GET /applications/export (FR-21, M5 plan V7)
+
+HEADER = [
+    "Company", "Job title", "Location", "Link", "Stage", "Date applied", "Follow-up date",
+    "Contact", "Notes", "Match score", "Resume", "Last updated",
+]
+
+
+def export(client, user):
+    return client.get("/applications/export", headers=user["headers"])
+
+
+def export_rows(client, user):
+    response = export(client, user)
+    assert response.status_code == 200, response.text
+    return list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+
+
+def add_row(db, user_id, updated_at, **fields):
+    job_fields = {key: fields.pop(key) for key in ("title", "company", "location", "url") if key in fields}
+    job = JobDescription(
+        user_id=user_id, title=job_fields.pop("title", "Analyst"), company=job_fields.pop("company", "Acme"),
+        raw_text="SQL", **job_fields,
+    )
+    db.add(job)
+    db.flush()
+    application = Application(user_id=user_id, job_id=job.id, updated_at=updated_at, **fields)
+    db.add(application)
+    db.commit()
+    return application
+
+
+def test_export_is_a_csv_download(client, make_user, monkeypatch):
+    monkeypatch.setattr(applications_router, "today", lambda: date(2027, 1, 11))
+    response = export(client, make_user())
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("text/csv")
+    assert response.headers["content-disposition"] == 'attachment; filename="jobmatch-applications-2027-01-11.csv"'
+    assert response.content.startswith(b"\xef\xbb\xbf")
+    assert export_rows(client, make_user("aina@example.com")) == [HEADER]
+
+
+def test_export_rows_newest_first_with_blank_score(client, make_user, db_session):
+    user = make_user()
+    saved_application(client, user, company="Kedai Data", title="Junior Developer")
+    add_row(
+        db_session, user["id"], datetime(2026, 12, 31, 17, 0, tzinfo=timezone.utc),  # 1 Jan 2027 in Kuala Lumpur
+        company="Older Co", title="Analyst", location="Penang", url="https://jobs.example.com/1",
+        stage=Stage.interview, date_applied=date(2026, 12, 20), follow_up_date=date(2027, 1, 20),
+        contact_name="Encik Lim", notes="Second round",
+    )
+    header, newer, older = export_rows(client, user)
+    assert header == HEADER
+    assert newer[0] == "Kedai Data" and newer[4] == "Saved" and newer[9].isdigit() and newer[10]
+    assert older == [
+        "Older Co", "Analyst", "Penang", "https://jobs.example.com/1", "Interview", "2026-12-20", "2027-01-20",
+        "Encik Lim", "Second round", "", "", "2027-01-01",
+    ]
+
+
+@pytest.mark.parametrize(
+    "value", ['=HYPERLINK("http://x.example.com")', "+60 12-345 6789", "-5 days", "@SUM(A1)", "\tlead", "\rx"]
+)
+def test_formula_cells_get_a_quote(client, make_user, db_session, value):
+    user = make_user()
+    add_row(
+        db_session, user["id"], datetime(2027, 1, 5, tzinfo=timezone.utc),
+        company=value, title=value, contact_name=value, notes=value,
+    )
+    _, row = export_rows(client, user)
+    assert [row[0], row[1], row[7], row[8]] == ["'" + value] * 4
+
+
+def test_safe_cell_leaves_ordinary_text_alone():
+    assert safe_cell("Acme Sdn Bhd") == "Acme Sdn Bhd"
+    assert safe_cell("") == ""
+    assert safe_cell("Lead = owner") == "Lead = owner"
+
+
+def test_export_is_mine_only(client, make_user):
+    mine, theirs = make_user(), make_user("other@example.com")
+    saved_application(client, theirs, company="Their Co")
+    saved_application(client, mine, company="My Co")
+    rows = export_rows(client, mine)
+    assert [row[0] for row in rows[1:]] == ["My Co"]
+
+
+def test_export_is_not_taken_as_an_id(client, make_user):
+    response = export(client, make_user())
+    assert response.status_code == 200
+    assert response.status_code != 422
+
+
+def test_export_needs_login(client):
+    assert client.get("/applications/export").status_code == 401
