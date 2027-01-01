@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
+import { WeeklyChart } from "@/components/dashboard/WeeklyChart";
 import { getStats } from "@/lib/endpoints";
 import { formatDay, formatUploadDate } from "@/lib/format";
 import { errorMessage } from "@/lib/forms";
@@ -135,6 +136,10 @@ function Overview({ stats }: { stats: Stats }) {
             <Tile label="Average match score" figure={String(stats.average_score)} />
           )}
         </ul>
+      </Section>
+
+      <Section id="weekly" title="Applications sent per week">
+        <WeeklyChart weeks={stats.weekly} />
       </Section>
 
       {nothingDue ? (

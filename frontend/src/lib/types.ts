@@ -98,6 +98,8 @@ export type Application = {
 /** One resume version's sent applications (Applied or later) and how many got a response. */
 export type ResumeStats = { resume_id: number; label: string; applications: number; responses: number };
 
+export type WeekCount = { week_start: string; count: number };
+
 /** GET /stats. Rates are 0 to 1, or null when nothing could be counted yet. */
 export type Stats = {
   total: number;
@@ -110,6 +112,8 @@ export type Stats = {
   overdue: Application[];
   stale: Application[];
   by_resume: ResumeStats[];
+  /** Applications sent in each of the last 8 Monday-to-Sunday weeks, oldest first. */
+  weekly: WeekCount[];
 };
 
 /** Tracker filters (FR-18); a filter that is not set is left out of the request. */

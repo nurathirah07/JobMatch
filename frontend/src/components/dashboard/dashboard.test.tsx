@@ -46,6 +46,16 @@ const STATS: Stats = {
     { resume_id: 4, label: "Siti CV 2026", applications: 3, responses: 2 },
     { resume_id: 5, label: "Siti CV short", applications: 1, responses: 0 },
   ],
+  weekly: [
+    { week_start: "2026-11-23", count: 0 },
+    { week_start: "2026-11-30", count: 1 },
+    { week_start: "2026-12-07", count: 0 },
+    { week_start: "2026-12-14", count: 2 },
+    { week_start: "2026-12-21", count: 1 },
+    { week_start: "2026-12-28", count: 0 },
+    { week_start: "2027-01-04", count: 3 },
+    { week_start: "2027-01-11", count: 1 },
+  ],
 };
 
 const EMPTY_ATTENTION: Stats = { ...STATS, follow_ups_due: [], overdue: [], stale: [] };
@@ -179,4 +189,44 @@ test("the menu starts with Dashboard and ends with Settings, and the logo opens 
 
 test("formatDay shows a calendar day without moving it across time zones", () => {
   expect(formatDay("2027-01-11")).toBe("11 Jan 2027");
+});
+
+test("the weekly chart lists each of the 8 weeks in a table", async () => {
+  mockStats.mockResolvedValue(STATS);
+  render(<Dashboard />);
+
+  const weekly = within(await screen.findByRole("region", { name: "Applications sent per week" }));
+  const table = weekly.getByRole("table", { name: "Applications sent per week" });
+  expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Week of", "Applications"]);
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows).toHaveLength(8);
+  expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
+    "23 Nov",
+    "30 Nov",
+    "7 Dec",
+    "14 Dec",
+    "21 Dec",
+    "28 Dec",
+    "4 Jan",
+    "11 Jan",
+  ]);
+  expect(rows.map((row) => within(row).getByRole("cell").textContent)).toEqual(["0", "1", "0", "2", "1", "0", "3", "1"]);
+});
+
+test("the weekly chart follows the rates", async () => {
+  mockStats.mockResolvedValue(STATS);
+  render(<Dashboard />);
+
+  await screen.findByRole("region", { name: "Applications sent per week" });
+  const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+  expect(headings.indexOf("Applications sent per week")).toBe(headings.indexOf("Rates and average score") + 1);
+});
+
+test("eight empty weeks show a sentence instead of a chart", async () => {
+  mockStats.mockResolvedValue({ ...STATS, weekly: STATS.weekly.map((week) => ({ ...week, count: 0 })) });
+  render(<Dashboard />);
+
+  const weekly = within(await screen.findByRole("region", { name: "Applications sent per week" }));
+  expect(weekly.getByText("No applications sent in the last 8 weeks.")).toBeInTheDocument();
+  expect(weekly.queryByRole("table")).not.toBeInTheDocument();
 });
