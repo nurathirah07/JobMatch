@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from app.models import Resume
@@ -5,7 +7,17 @@ from app.services import ats
 from app.services.ats import check_resume, check_text
 from app.services.extract import extract_text
 from app.services.sections import detect_sections
-from tests.fixture_files import docx_file, docx_with_picture, pdf_with_image, pdf_with_table, text_pdf
+from tests.fixture_files import (
+    docx_file,
+    docx_with_floating_and_header_pictures,
+    docx_with_picture,
+    pdf_with_dense_grid,
+    pdf_with_image,
+    pdf_with_sidebar,
+    pdf_with_skill_bars,
+    pdf_with_table,
+    text_pdf,
+)
 from tests.test_resumes_api import upload
 
 CV = [
@@ -139,3 +151,36 @@ def test_old_resume_has_no_report(client, make_user, db_session):
     db_session.commit()
     body = client.get(f"/resumes/{resume.id}", headers=user["headers"]).json()
     assert body["ats"] is None
+
+
+# Final review fixes (M5 ledger "Final: fixed ...")
+
+
+def test_hyphenated_words_are_not_personal_labels():
+    text = "- Race-condition fixes in Go\n- Age-based ranking for search\n- Real-time, age-friendly UI"
+    assert check_text(text, ALL_SECTIONS)["personal"] == []
+
+
+def test_spaced_dashes_and_colons_still_mark_labels():
+    assert check_text("Agama - Islam\nRace \u2014 Malay\nAge : 23", ALL_SECTIONS)["personal"] == ["race", "religion", "age"]
+
+
+def test_docx_floating_and_header_pictures_are_counted():
+    assert report_for(docx_with_floating_and_header_pictures(CV), "cv.docx")["images"] == 2
+
+
+def test_docx_text_box_copy_is_not_a_second_picture():
+    assert report_for(docx_with_picture(CV), "cv.docx")["images"] == 1
+
+
+def test_skill_bars_and_sidebars_are_not_tables():
+    assert report_for(pdf_with_skill_bars(CV), "cv.pdf")["tables"] == 0
+    assert report_for(pdf_with_sidebar(CV), "cv.pdf")["tables"] == 0
+
+
+def test_a_dense_grid_is_not_scanned_for_tables():
+    started = time.perf_counter()
+    report = report_for(pdf_with_dense_grid(CV), "cv.pdf")
+    assert time.perf_counter() - started < 3
+    assert report["tables"] is None
+    assert (report["file_type"], report["pages"], report["images"]) == ("pdf", 1, 0)

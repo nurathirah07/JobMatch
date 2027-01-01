@@ -11,12 +11,26 @@ from io import BytesIO
 
 import docx
 import pdfplumber
+from lxml import etree
 
 from app.services.scoring import SECTION_KEYS
 
 # A resume longer than this already gets the page warning; scanning more pages for
 # images and tables would only slow the upload.
 MAX_SCANNED_PAGES = 10
+# Table detection slows sharply as lines cross (about 1.6 s for 120 edges, 11 s for 200, on one
+# page), and a tiny file can hold thousands. Past this many edges on the scanned pages,
+# tables are left unknown rather than tying up the server.
+MAX_TABLE_EDGES = 120
+# A detected table counts only with at least 2 rows, 2 columns and text in 2 cells, so skill
+# bars, a shaded sidebar or a page border are not reported as tables.
+MIN_TABLE_SIDE = 2
+MIN_TABLE_TEXT_CELLS = 2
+
+_PICTURE_PARTS = re.compile(r"^/word/(?:document|header\d*|footer\d*)\.xml$")
+_PIC = "{http://schemas.openxmlformats.org/drawingml/2006/picture}pic"
+_VML_IMAGE = "{urn:schemas-microsoft-com:vml}imagedata"
+_MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
 
 _CGPA_AFTER = re.compile(r"\bC?GPA\b[^\d\n]{0,12}(\d+(?:\.\d+)?)", re.IGNORECASE)
 _CGPA_BEFORE = re.compile(r"(?<![\d.])(\d(?:\.\d+)?)\s*(?:/\s*4(?:\.0+)?\s*)?C?GPA\b", re.IGNORECASE)
@@ -27,8 +41,10 @@ _SPM_STPM = re.compile(
 
 
 def _label(words: str) -> re.Pattern[str]:
-    """A label at the start of a line, or after punctuation, followed by ':' or a dash."""
-    return re.compile(rf"(?:^|[^\w\s])[ \t]*(?:{words})[ \t]*[:\-\u2013][ \t]*\S", re.IGNORECASE | re.MULTILINE)
+    """A label at the start of a line, or after punctuation, followed by ':' or by a dash with
+    space before it. "Race: Malay" and "Agama - Islam" are labels; "Race-condition" is not."""
+    separator = r"(?:[ \t]*:|[ \t]+[\-\u2013\u2014](?=[ \t]))"
+    return re.compile(rf"(?:^|[^\w\s])[ \t]*(?:{words}){separator}[ \t]*\S", re.IGNORECASE | re.MULTILINE)
 
 
 _RACE = _label("race|bangsa")
@@ -88,19 +104,55 @@ def check_text(text: str, sections: dict[str, str]) -> dict:
     }
 
 
+def _is_real_table(table) -> bool:
+    rows = table.extract()
+    filled = sum(1 for row in rows for cell in row if cell and cell.strip())
+    return (
+        len(rows) >= MIN_TABLE_SIDE
+        and max((len(row) for row in rows), default=0) >= MIN_TABLE_SIDE
+        and filled >= MIN_TABLE_TEXT_CELLS
+    )
+
+
 def _pdf_facts(data: bytes) -> dict:
     with pdfplumber.open(BytesIO(data)) as pdf:
         scanned = pdf.pages[:MAX_SCANNED_PAGES]
+        tables = None
+        if sum(len(page.edges) for page in scanned) <= MAX_TABLE_EDGES:
+            tables = sum(_is_real_table(table) for page in scanned for table in page.find_tables())
         return {
             "pages": len(pdf.pages),
             "images": sum(len(page.images) for page in scanned),
-            "tables": sum(len(page.find_tables()) for page in scanned),
+            "tables": tables,
         }
+
+
+def _outside_fallback(element) -> bool:
+    """Word keeps an old-style copy of some drawings under mc:Fallback; only the main one counts."""
+    parent = element.getparent()
+    while parent is not None:
+        if parent.tag == _MC_FALLBACK:
+            return False
+        parent = parent.getparent()
+    return True
+
+
+def _docx_pictures(document) -> int:
+    """Pictures in the body, headers and footers, inline or floating."""
+    count = 0
+    for part in document.part.package.iter_parts():
+        if not _PICTURE_PARTS.match(str(part.partname)):
+            continue
+        root = etree.fromstring(part.blob)
+        count += sum(
+            _outside_fallback(element) for element in root.iter(_PIC, _VML_IMAGE)
+        )
+    return count
 
 
 def _docx_facts(data: bytes) -> dict:
     document = docx.Document(BytesIO(data))
-    return {"pages": None, "images": len(document.inline_shapes), "tables": len(document.tables)}
+    return {"pages": None, "images": _docx_pictures(document), "tables": len(document.tables)}
 
 
 def check_resume(data: bytes, file_type: str, text: str, sections: dict[str, str]) -> dict:

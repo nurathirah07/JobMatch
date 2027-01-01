@@ -174,3 +174,76 @@ def docx_with_picture(paragraphs: list[str]) -> bytes:
     buffer = BytesIO()
     document.save(buffer)
     return buffer.getvalue()
+
+
+def pdf_with_skill_bars(lines: list[str], bars: int = 6) -> bytes:
+    """A one-page PDF: the lines, then two-tone skill bars (filled shapes, no text inside)."""
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    y = _TOP
+    for line in lines:
+        pdf.drawString(72, y, line)
+        y -= _LINE
+    for index in range(bars):
+        top = y - 20 - index * 18
+        pdf.drawString(72, top, f"Skill {index + 1}")
+        pdf.setFillGray(0.85)
+        pdf.rect(160, top - 2, 200, 8, fill=1, stroke=0)
+        pdf.setFillGray(0.2)
+        pdf.rect(160, top - 2, 60 + index * 20, 8, fill=1, stroke=0)
+        pdf.setFillGray(0)
+    pdf.showPage()
+    pdf.save()
+    return buffer.getvalue()
+
+
+def pdf_with_sidebar(lines: list[str]) -> bytes:
+    """A one-page PDF laid out as a filled sidebar beside a filled main column."""
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    pdf.setFillGray(0.9)
+    pdf.rect(0, 0, 180, A4[1], fill=1, stroke=0)
+    pdf.setFillGray(0.97)
+    pdf.rect(180, 0, A4[0] - 180, A4[1], fill=1, stroke=0)
+    pdf.setFillGray(0)
+    y = _TOP
+    for line in lines:
+        pdf.drawString(200, y, line)
+        y -= _LINE
+    pdf.drawString(20, _TOP, "Contact")
+    pdf.showPage()
+    pdf.save()
+    return buffer.getvalue()
+
+
+def pdf_with_dense_grid(lines: list[str], size: int = 100) -> bytes:
+    """A tiny one-page PDF with a size x size grid of lines: cheap to send, costly to scan for tables."""
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    y = _TOP
+    for line in lines:
+        pdf.drawString(72, y, line)
+        y -= _LINE
+    step = 400 / size
+    for index in range(size + 1):
+        offset = index * step
+        pdf.line(80 + offset, 100, 80 + offset, 500)
+        pdf.line(80, 100 + offset, 480, 100 + offset)
+    pdf.showPage()
+    pdf.save()
+    return buffer.getvalue()
+
+
+def docx_with_floating_and_header_pictures(paragraphs: list[str]) -> bytes:
+    """A DOCX whose photo floats (wp:anchor, as Word writes a moved picture) plus one picture in the header."""
+    document = Document()
+    for text in paragraphs:
+        document.add_paragraph(text)
+    run = document.add_paragraph().add_run()
+    run.add_picture(_png())
+    inline = run._r.xpath(".//wp:inline")[0]
+    inline.tag = inline.tag.replace("inline", "anchor")
+    document.sections[0].header.paragraphs[0].add_run().add_picture(_png())
+    buffer = BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
