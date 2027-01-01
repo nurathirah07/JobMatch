@@ -19,6 +19,9 @@ services:
         value: "24"
       - key: MAX_UPLOAD_MB
         value: "5"
+      # The public demo account: DELETE /me refuses it (roadmap G10). Not a secret.
+      - key: DEMO_EMAIL
+        value: demo@example.com
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGINS

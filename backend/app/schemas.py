@@ -50,7 +50,71 @@ class UserOut(BaseModel):
     name: str
     email: str
     target_role: str | None
+    key_skills: list[str]
     created_at: UtcDatetime
+
+    @field_validator("key_skills", mode="before")
+    @classmethod
+    def none_is_empty(cls, value: object) -> object:
+        return [] if value is None else value
+
+
+class ResumePatchIn(BaseModel):
+    """PATCH /resumes/{id}: rename it, or make it the default (FR-06). Only `is_default: true` is allowed."""
+
+    label: str | None = None
+    is_default: bool | None = None
+
+    @field_validator("label")
+    @classmethod
+    def check_label(cls, value: str | None) -> str | None:
+        return None if value is None else _required(value, "Enter a name for this resume.", 100)
+
+    @field_validator("is_default")
+    @classmethod
+    def only_true(cls, value: bool | None) -> bool | None:
+        if value is False:
+            raise ValueError("To change the default, set another resume as default.")
+        return value
+
+
+MAX_KEY_SKILLS = 30
+MAX_SKILL_LENGTH = 50
+
+
+class ProfileIn(BaseModel):
+    """PUT /me: the whole profile. Email and password are not changed here."""
+
+    name: str
+    target_role: str | None = None
+    key_skills: list[str] = []
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, value: str) -> str:
+        return _required(value, "Enter your name.", 100)
+
+    @field_validator("target_role")
+    @classmethod
+    def check_target_role(cls, value: str | None) -> str | None:
+        return _optional(value, 100)
+
+    @field_validator("key_skills")
+    @classmethod
+    def check_key_skills(cls, value: list[str]) -> list[str]:
+        skills: list[str] = []
+        seen: set[str] = set()
+        for raw in value:
+            skill = raw.strip()
+            if not skill or skill.casefold() in seen:
+                continue
+            if len(skill) > MAX_SKILL_LENGTH:
+                raise ValueError(f"Keep each skill under {MAX_SKILL_LENGTH} characters.")
+            seen.add(skill.casefold())
+            skills.append(skill)
+        if len(skills) > MAX_KEY_SKILLS:
+            raise ValueError(f"List up to {MAX_KEY_SKILLS} skills.")
+        return skills
 
 
 class TokenOut(BaseModel):
@@ -213,6 +277,19 @@ class MatchJobOut(BaseModel):
     url: str | None
 
 
+class Suggestion(BaseModel):
+    """One rewritten resume bullet (FR-12); also the JSON shape Gemini answers in."""
+
+    original: str
+    rewritten: str
+    added_keywords: list[str]
+
+
+class SuggestionsIn(BaseModel):
+    # The missing skills the user says they have (M4 plan U3). Checked against the match in the route.
+    skills: list[str]
+
+
 class MatchOut(BaseModel):
     id: int
     total_score: int
@@ -228,6 +305,8 @@ class MatchOut(BaseModel):
     created_at: UtcDatetime
     # The application saved for this match's job, if any.
     application_id: int | None
+    # None until the user first asks for suggestions.
+    suggestions: list[Suggestion] | None
 
 
 class ApplicationCreateIn(BaseModel):
@@ -267,6 +346,7 @@ class ApplicationPatchIn(BaseModel):
     date_applied: date | None = None
     contact_name: str | None = None
     notes: str | None = None
+    follow_up_date: date | None = None
 
     @field_validator("stage", mode="before")
     @classmethod
@@ -284,3 +364,27 @@ class ApplicationPatchIn(BaseModel):
     @classmethod
     def check_notes(cls, value: str | None) -> str | None:
         return _optional(value, 5000)
+
+
+class ResumeStatsOut(BaseModel):
+    """One resume version's sent applications and how many got a response (M4 plan U6)."""
+
+    resume_id: int
+    label: str
+    applications: int
+    responses: int
+
+
+class StatsOut(BaseModel):
+    """GET /stats (FR-19). Rates are 0 to 1, or None when nothing could be counted yet."""
+
+    total: int
+    by_stage: dict[Stage, int]
+    response_rate: float | None
+    offer_rate: float | None
+    interview_to_offer: float | None
+    average_score: int | None
+    follow_ups_due: list[ApplicationOut]
+    overdue: list[ApplicationOut]
+    stale: list[ApplicationOut]
+    by_resume: list[ResumeStatsOut]

@@ -7,12 +7,13 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
+  const { status, signedOutTo } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (status === "anonymous") router.replace("/login");
-  }, [status, router]);
+    // After a sign-out the visitor goes where logout sent them, such as the landing page after deleting the account.
+    if (status === "anonymous") router.replace(signedOutTo);
+  }, [status, signedOutTo, router]);
 
   // The page is always rendered, only hidden until the login check passes:
   // Next.js prerenders it on the server, where the check never finishes, and

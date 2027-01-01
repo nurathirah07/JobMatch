@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { ApiError } from "@/lib/api";
 import { application } from "@/lib/fixtures";
@@ -137,4 +137,137 @@ test("a menu move keeps focus on the card's menu and says where the card went", 
     expect(within(column("Applied")).getByRole("combobox", { name: 'Move "Junior Backend Developer" to' })).toHaveFocus(),
   );
   expect(screen.getByText('Moved "Junior Backend Developer" to Applied.')).toBeInTheDocument();
+});
+
+// --- M4 Task 11: filter bar
+const filters = () => screen.getByRole("search", { name: "Filter applications" });
+
+test("stage and dates reach the request at once", async () => {
+  mockList.mockResolvedValue(APPS);
+  render(<TrackerBoard />);
+  await screen.findByText("3 applications");
+  fireEvent.change(within(filters()).getByLabelText("Stage"), { target: { value: "applied" } });
+  await waitFor(() => expect(mockList).toHaveBeenLastCalledWith({ stage: "applied" }));
+  fireEvent.change(within(filters()).getByLabelText("Applied from"), { target: { value: "2027-01-01" } });
+  fireEvent.change(within(filters()).getByLabelText("Applied to"), { target: { value: "2027-01-31" } });
+  await waitFor(() =>
+    expect(mockList).toHaveBeenLastCalledWith({ stage: "applied", from: "2027-01-01", to: "2027-01-31" }),
+  );
+});
+
+test("Company waits 300 ms after typing stops", async () => {
+  jest.useFakeTimers();
+  try {
+    mockList.mockResolvedValue(APPS);
+    render(<TrackerBoard />);
+    await screen.findByText("3 applications");
+    const company = within(filters()).getByLabelText("Company");
+    fireEvent.change(company, { target: { value: "Ked" } });
+    act(() => jest.advanceTimersByTime(200));
+    fireEvent.change(company, { target: { value: "Kedai" } });
+    act(() => jest.advanceTimersByTime(299));
+    expect(mockList).toHaveBeenCalledTimes(1);
+    act(() => jest.advanceTimersByTime(1));
+    expect(mockList).toHaveBeenCalledTimes(2);
+    expect(mockList).toHaveBeenLastCalledWith({ company: "Kedai" });
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("Clear filters shows only while a filter is set, and reloads everything", async () => {
+  mockList.mockResolvedValue(APPS);
+  render(<TrackerBoard />);
+  await screen.findByText("3 applications");
+  expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
+  fireEvent.change(within(filters()).getByLabelText("Stage"), { target: { value: "saved" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
+
+  await waitFor(() => expect(mockList).toHaveBeenLastCalledWith({}));
+  expect(within(filters()).getByLabelText("Stage")).toHaveValue("");
+  expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
+});
+
+test("no match says so and keeps the filter bar", async () => {
+  mockList.mockResolvedValueOnce(APPS).mockResolvedValueOnce([]);
+  render(<TrackerBoard />);
+  await screen.findByText("3 applications");
+  fireEvent.change(within(filters()).getByLabelText("Stage"), { target: { value: "offer" } });
+
+  expect(await screen.findByText("No applications match these filters.", { selector: "p:not([role=status])" })).toBeInTheDocument();
+  expect(filters()).toBeInTheDocument();
+  expect(screen.queryByText(/No applications yet/)).not.toBeInTheDocument();
+});
+
+test("a from date after the to date shows under Applied from and the board keeps its cards", async () => {
+  mockList
+    .mockResolvedValueOnce(APPS)
+    .mockResolvedValueOnce(APPS)
+    .mockRejectedValueOnce(
+      new ApiError(422, "Check the highlighted fields.", { from: "The start date must be on or before the end date." }),
+    );
+  render(<TrackerBoard />);
+  await screen.findByText("3 applications");
+  fireEvent.change(within(filters()).getByLabelText("Applied to"), { target: { value: "2027-01-01" } });
+  await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
+  fireEvent.change(within(filters()).getByLabelText("Applied from"), { target: { value: "2027-02-01" } });
+
+  expect(await screen.findByText("The start date must be on or before the end date.")).toBeInTheDocument();
+  expect(within(filters()).getByLabelText("Applied from")).toHaveAttribute("aria-invalid", "true");
+  expect(within(column("Saved")).getByRole("link", { name: "Junior Backend Developer" })).toBeInTheDocument();
+});
+
+test("moving a card still works with a filter set", async () => {
+  mockList.mockResolvedValue(APPS);
+  mockUpdate.mockResolvedValue({ ...APPS[0], stage: "applied" });
+  render(<TrackerBoard />);
+  await screen.findByText("3 applications");
+  fireEvent.change(within(filters()).getByLabelText("Company"), { target: { value: "Kedai" } });
+  await waitFor(() => expect(mockList).toHaveBeenLastCalledWith({ company: "Kedai" }), { timeout: 2000 });
+
+  fireEvent.change(screen.getByRole("combobox", { name: 'Move "Junior Backend Developer" to' }), { target: { value: "applied" } });
+  fireEvent.click(screen.getByRole("button", { name: 'Move "Junior Backend Developer" to Applied' }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(1, { stage: "applied" }));
+  expect(within(column("Applied")).getByRole("link", { name: "Junior Backend Developer" })).toBeInTheDocument();
+});
+
+test("Enter in Company applies it at once", async () => {
+  jest.useFakeTimers();
+  try {
+    mockList.mockResolvedValue(APPS);
+    render(<TrackerBoard />);
+    await screen.findByText("3 applications");
+    const company = within(filters()).getByLabelText("Company");
+    fireEvent.change(company, { target: { value: "Kedai" } });
+    fireEvent.keyDown(company, { key: "Enter" });
+    expect(mockList).toHaveBeenLastCalledWith({ company: "Kedai" });
+    act(() => jest.advanceTimersByTime(300));
+    expect(mockList).toHaveBeenCalledTimes(2);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("Clear filters puts focus on Company", async () => {
+  mockList.mockResolvedValue(APPS);
+  render(<TrackerBoard />);
+  await screen.findByText("3 applications");
+  fireEvent.change(within(filters()).getByLabelText("Stage"), { target: { value: "saved" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
+  expect(within(filters()).getByLabelText("Company")).toHaveFocus();
+});
+
+test("a filter result is counted as matches and announced", async () => {
+  mockList.mockResolvedValueOnce(APPS).mockResolvedValueOnce([APPS[2]]).mockResolvedValueOnce(APPS);
+  render(<TrackerBoard />);
+  await screen.findByText("3 applications");
+  fireEvent.change(within(filters()).getByLabelText("Stage"), { target: { value: "applied" } });
+
+  // The board's own note; dnd-kit keeps a second status region for drags.
+  const note = () => screen.getAllByRole("status").find((region) => region.classList.contains("sr-only"));
+  expect(await screen.findByText("1 application matches these filters")).toBeInTheDocument();
+  expect(note()).toHaveTextContent("1 application matches these filters.");
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(await screen.findByText("3 applications")).toBeInTheDocument();
+  expect(note()).toHaveTextContent("Showing all 3 applications.");
 });

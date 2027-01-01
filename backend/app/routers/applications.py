@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -7,14 +9,16 @@ from sqlalchemy.orm import Session
 from app.clock import today
 from app.db import get_db
 from app.deps import get_current_user
-from app.models import Application, MatchResult, Stage, User
+from app.models import Application, JobDescription, MatchResult, Stage, User
 from app.routers.match import NOT_FOUND as MATCH_NOT_FOUND
-from app.schemas import ApplicationCreateIn, ApplicationOut, ApplicationPatchIn
+from app.schemas import STAGE_ERROR, ApplicationCreateIn, ApplicationOut, ApplicationPatchIn
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 
 NOT_FOUND = "Application not found."
 FUTURE_DATE = "The date applied cannot be in the future."
+PAST_FOLLOW_UP = "The follow-up date cannot be in the past."
+DATE_RANGE = "The start date must be on or before the end date."
 RESPONDED_STAGES = {Stage.interview, Stage.offer}
 
 
@@ -64,14 +68,39 @@ def create_application(
     return application
 
 
+def _query_error(name: str, message: str) -> RequestValidationError:
+    return RequestValidationError([{"loc": ("query", name), "msg": message, "type": "value_error"}])
+
+
 @router.get("", response_model=list[ApplicationOut])
-def list_applications(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[Application]:
-    query = (
-        select(Application)
-        .where(Application.user_id == user.id)
-        .order_by(Application.updated_at.desc(), Application.id.desc())
-    )
-    return list(db.scalars(query))
+def list_applications(
+    stage: str | None = None,
+    company: str | None = Query(None, max_length=200),
+    date_from: date | None = Query(None, alias="from"),
+    date_to: date | None = Query(None, alias="to"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[Application]:
+    """FR-18: filter by stage, company (contains, any case) and the date applied (both ends included)."""
+    query = select(Application).where(Application.user_id == user.id)
+    if stage is not None:
+        if stage not in {item.value for item in Stage}:
+            raise _query_error("stage", STAGE_ERROR)
+        query = query.where(Application.stage == Stage(stage))
+    if company and company.strip():
+        pattern = company.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.where(
+            Application.job_id.in_(
+                select(JobDescription.id).where(JobDescription.company.ilike(f"%{pattern}%", escape="\\"))
+            )
+        )
+    if date_from and date_to and date_from > date_to:
+        raise _query_error("from", DATE_RANGE)
+    if date_from:
+        query = query.where(Application.date_applied >= date_from)
+    if date_to:
+        query = query.where(Application.date_applied <= date_to)
+    return list(db.scalars(query.order_by(Application.updated_at.desc(), Application.id.desc())))
 
 
 @router.get("/{application_id}", response_model=ApplicationOut)
@@ -96,6 +125,11 @@ def update_application(
             [{"loc": ("body", "date_applied"), "msg": FUTURE_DATE, "type": "value_error"}]
         )
 
+    if "follow_up_date" in sent and body.follow_up_date is not None and body.follow_up_date < today():
+        raise RequestValidationError(
+            [{"loc": ("body", "follow_up_date"), "msg": PAST_FOLLOW_UP, "type": "value_error"}]
+        )
+
     for field in sent - {"stage"}:
         setattr(application, field, getattr(body, field))
 
@@ -104,6 +138,8 @@ def update_application(
         if body.stage in RESPONDED_STAGES:
             # Sticky: an application that reached Interview or Offer counts as a response for good.
             application.responded = True
+        if body.stage == Stage.offer:
+            application.offered = True
         if body.stage == Stage.applied and "date_applied" not in sent and application.date_applied is None:
             application.date_applied = today()
 

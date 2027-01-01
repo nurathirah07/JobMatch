@@ -17,22 +17,30 @@ import type { Application, ApplicationPatch, Stage } from "@/lib/types";
 import { validateApplication } from "@/lib/validation";
 
 const NOT_FOUND = "Application not found.";
-const FIELDS = ["stage", "date_applied", "contact_name", "notes"] as const;
+const FIELDS = ["stage", "date_applied", "follow_up_date", "contact_name", "notes"] as const;
 type Field = (typeof FIELDS)[number];
 type Values = Record<Field, string>;
 
 type Loaded = { id: number; app: Application } | { id: number; error: string };
 
 function valuesOf(app: Application): Values {
-  return { stage: app.stage, date_applied: app.date_applied ?? "", contact_name: app.contact_name ?? "", notes: app.notes ?? "" };
+  return {
+    stage: app.stage,
+    date_applied: app.date_applied ?? "",
+    follow_up_date: app.follow_up_date ?? "",
+    contact_name: app.contact_name ?? "",
+    notes: app.notes ?? "",
+  };
 }
 
-/** Only the fields that differ from the saved application; emptied text is sent as null. */
+/** Only the fields that differ from the saved application; an emptied field is sent as null. */
 function changes(app: Application, values: Values): ApplicationPatch {
   const patch: ApplicationPatch = {};
   if (values.stage !== app.stage) patch.stage = values.stage as Stage;
   const date = values.date_applied || null;
   if (date !== app.date_applied) patch.date_applied = date;
+  const followUp = values.follow_up_date || null;
+  if (followUp !== app.follow_up_date) patch.follow_up_date = followUp;
   const contact = values.contact_name.trim() || null;
   if (contact !== app.contact_name) patch.contact_name = contact;
   const notes = values.notes.trim() || null;
@@ -137,6 +145,16 @@ function EditForm({ app, onSaved }: { app: Application; onSaved: (app: Applicati
           value={values.date_applied}
           onChange={onChange}
           error={errors.date_applied}
+        />
+        <TextField
+          label="Follow-up date"
+          name="follow_up_date"
+          type="date"
+          min={todayInMalaysia()}
+          hint="The dashboard lists it when it is 3 days away or less."
+          value={values.follow_up_date}
+          onChange={onChange}
+          error={errors.follow_up_date}
         />
         <TextField
           label="Contact person (optional)"

@@ -1,5 +1,5 @@
 import { apiFetch, setToken } from "./api";
-import type { Application, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ResumeDetail, User } from "./types";
+import type { Application, ApplicationFilters, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ProfileInput, ResumeDetail, Stats, Suggestion, User } from "./types";
 
 export async function login(email: string, password: string): Promise<void> {
   const body = new URLSearchParams({ username: email, password });
@@ -13,6 +13,14 @@ export function register(input: { name: string; email: string; password: string 
 
 export function getMe(): Promise<User> {
   return apiFetch<User>("/me");
+}
+
+export function updateMe(input: ProfileInput): Promise<User> {
+  return apiFetch<User>("/me", { method: "PUT", json: input });
+}
+
+export function deleteMe(): Promise<void> {
+  return apiFetch<void>("/me", { method: "DELETE" });
 }
 
 export function listResumes(): Promise<Resume[]> {
@@ -30,6 +38,10 @@ export function uploadResume(file: File, label?: string): Promise<Resume> {
   return apiFetch<Resume>("/resumes", { method: "POST", body });
 }
 
+export function updateResume(id: number, patch: { label?: string; is_default?: true }): Promise<Resume> {
+  return apiFetch<Resume>(`/resumes/${id}`, { method: "PATCH", json: patch });
+}
+
 export function deleteResume(id: number): Promise<void> {
   return apiFetch<void>(`/resumes/${id}`, { method: "DELETE" });
 }
@@ -43,6 +55,11 @@ export function extractJob(input: { text: string } | { url: string }): Promise<J
   return apiFetch<JobExtract>("/jobs/extract", { method: "POST", json: input, slowByDesign: true });
 }
 
+/** FR-12: Gemini rewrites resume bullets with only the skills the user ticked. */
+export function requestSuggestions(matchId: number, skills: string[]): Promise<Suggestion[]> {
+  return apiFetch<Suggestion[]>(`/match/${matchId}/suggestions`, { method: "POST", json: { skills }, slowByDesign: true });
+}
+
 export function createMatch(resumeId: number, jobId: number): Promise<Match> {
   return apiFetch<Match>("/match", { method: "POST", json: { resume_id: resumeId, job_id: jobId } });
 }
@@ -51,8 +68,11 @@ export function getMatch(id: number): Promise<Match> {
   return apiFetch<Match>(`/match/${id}`);
 }
 
-export function listApplications(): Promise<Application[]> {
-  return apiFetch<Application[]>("/applications");
+export function listApplications(filters: ApplicationFilters = {}): Promise<Application[]> {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
+  const search = query.toString();
+  return apiFetch<Application[]>(search ? `/applications?${search}` : "/applications");
 }
 
 export function getApplication(id: number): Promise<Application> {
@@ -70,4 +90,8 @@ export function updateApplication(id: number, patch: ApplicationPatch): Promise<
 
 export function deleteApplication(id: number): Promise<void> {
   return apiFetch<void>(`/applications/${id}`, { method: "DELETE" });
+}
+
+export function getStats(): Promise<Stats> {
+  return apiFetch<Stats>("/stats");
 }

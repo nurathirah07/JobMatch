@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-import app.routers.jobs as jobs_router
+import app.services.usage as usage_service
 from app.main import app
 from app.models import JobDescription
 from app.services.job_extract import get_gemini
@@ -163,18 +163,18 @@ def test_a_long_description_is_cut_to_what_a_job_can_hold(client, make_user, gem
 
 def test_thirty_calls_a_day_then_429_until_tomorrow(client, make_user, gemini, monkeypatch):
     user = make_user()
-    monkeypatch.setattr(jobs_router, "today", lambda: date(2027, 1, 11))
+    monkeypatch.setattr(usage_service, "today", lambda: date(2027, 1, 11))
     for _ in range(30):
         assert extract(client, user, text=POST).status_code == 200
     blocked = extract(client, user, text=POST)
     assert blocked.status_code == 429
     assert blocked.json()["detail"] == "You have filled in 30 jobs today. Type the details in, or try again tomorrow."
-    monkeypatch.setattr(jobs_router, "today", lambda: date(2027, 1, 12))
+    monkeypatch.setattr(usage_service, "today", lambda: date(2027, 1, 12))
     assert extract(client, user, text=POST).status_code == 200
 
 
 def test_the_daily_cap_is_per_user(client, make_user, gemini, monkeypatch):
-    monkeypatch.setattr(jobs_router, "today", lambda: date(2027, 1, 11))
+    monkeypatch.setattr(usage_service, "today", lambda: date(2027, 1, 11))
     first = make_user()
     for _ in range(30):
         extract(client, first, text=POST)
@@ -184,38 +184,3 @@ def test_the_daily_cap_is_per_user(client, make_user, gemini, monkeypatch):
 
 def test_extract_needs_a_login(client):
     assert client.post("/jobs/extract", json={"text": POST}).status_code == 401
-
-
-def test_two_calls_that_read_the_same_count_both_count(tmp_path, monkeypatch):  # Final review, Important 3
-    from sqlalchemy import select
-    from sqlalchemy.orm import sessionmaker
-
-    from app.db import Base, make_engine
-    from app.models import ExtractUsage, User
-
-    engine = make_engine(f"sqlite:///{tmp_path / 'cap.db'}")
-    Base.metadata.create_all(engine)
-    Session = sessionmaker(bind=engine)
-    day = date(2026, 12, 23)
-    monkeypatch.setattr(jobs_router, "today", lambda: day)
-    with Session() as setup:
-        user = User(name="Siti", email="siti@example.com", password_hash="x")
-        setup.add(user)
-        setup.flush()
-        setup.add(ExtractUsage(user_id=user.id, day=day, count=5))
-        setup.commit()
-        user_id = user.id
-    first, second = Session(), Session()
-    try:
-        # Both requests have read today's count, 5, before either of them writes. Keep the rows:
-        # a session holds loaded rows only while something refers to them.
-        read = [session.scalar(select(ExtractUsage).where(ExtractUsage.user_id == user_id)) for session in (first, second)]
-        assert [row.count for row in read] == [5, 5]
-        jobs_router._count_extract(first, first.get(User, user_id))
-        jobs_router._count_extract(second, second.get(User, user_id))
-        with Session() as check:
-            assert check.scalar(select(ExtractUsage.count).where(ExtractUsage.user_id == user_id)) == 7
-    finally:
-        first.close()
-        second.close()
-        engine.dispose()

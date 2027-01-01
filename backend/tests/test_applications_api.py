@@ -8,12 +8,12 @@ def save(client, user, match_id):
     return client.post("/applications", json={"match_id": match_id}, headers=user["headers"])
 
 
-def saved_match(client, user, job_text="Python, React, Kubernetes", title="Junior Developer"):
+def saved_match(client, user, job_text="Python, React, Kubernetes", title="Junior Developer", company="Acme"):
     """Upload a resume (once per user), create a job and a match, and return (resume, job, match)."""
     resumes = client.get("/resumes", headers=user["headers"]).json()
     resume = resumes[0] if resumes else upload(client, user).json()
     response = client.post(
-        "/jobs", json={"title": title, "company": "Acme", "text": job_text}, headers=user["headers"]
+        "/jobs", json={"title": title, "company": company, "text": job_text}, headers=user["headers"]
     )
     assert response.status_code == 201, response.text
     job = response.json()
@@ -282,3 +282,101 @@ def test_patch_another_users_application(client, make_user):
     response = patch(client, intruder, application["id"], {"stage": "offer"})
     assert response.status_code == 404
     assert response.json() == {"detail": "Application not found."}
+
+
+# --- M4 Task 3: follow-up dates (FR-17), the offer flag (U4) and list filters (FR-18) ---
+
+from datetime import date, timedelta  # noqa: E402
+
+
+def saved_application(client, user, company="Acme", title="Junior Developer"):
+    _, _, match = saved_match(client, user, company=company, title=title)
+    response = save(client, user, match["id"])
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def patch_app(client, user, application_id, **body):
+    return client.patch(f"/applications/{application_id}", json=body, headers=user["headers"])
+
+
+def listed(client, user, **params):
+    response = client.get("/applications", params=params, headers=user["headers"])
+    assert response.status_code == 200, response.text
+    return [item["job"]["company"] for item in response.json()]
+
+
+def test_set_and_clear_follow_up(client, make_user):
+    user = make_user()
+    app = saved_application(client, user)
+    soon = (date.today() + timedelta(days=2)).isoformat()
+    response = patch_app(client, user, app["id"], follow_up_date=soon)
+    assert response.status_code == 200, response.text
+    assert response.json()["follow_up_date"] == soon
+    assert patch_app(client, user, app["id"], follow_up_date=None).json()["follow_up_date"] is None
+
+
+def test_follow_up_in_the_past_is_refused(client, make_user, monkeypatch):
+    day = date(2027, 1, 11)
+    monkeypatch.setattr(applications_router, "today", lambda: day)
+    user = make_user()
+    app = saved_application(client, user)
+
+    response = patch_app(client, user, app["id"], follow_up_date="2027-01-10")
+    assert response.status_code == 422
+    error = response.json()["detail"][0]
+    assert error["loc"][-1] == "follow_up_date"
+    assert error["msg"] == "The follow-up date cannot be in the past."
+
+    assert patch_app(client, user, app["id"], follow_up_date="2027-01-11").status_code == 200
+
+
+def test_offer_sets_offered_for_good(client, make_user, db_session):
+    from app.models import Application
+
+    user = make_user()
+    app = saved_application(client, user)
+    assert patch_app(client, user, app["id"], stage="offer").status_code == 200
+    assert db_session.get(Application, app["id"]).offered is True
+    assert patch_app(client, user, app["id"], stage="rejected").status_code == 200
+    db_session.expire_all()
+    assert db_session.get(Application, app["id"]).offered is True
+
+
+def test_filter_by_stage_and_company(client, make_user):
+    user = make_user()
+    kedai = saved_application(client, user, company="Kedai Data")
+    saved_application(client, user, company="Awan 100% Tech")
+    assert patch_app(client, user, kedai["id"], stage="applied").status_code == 200
+
+    assert listed(client, user, stage="applied") == ["Kedai Data"]
+    assert listed(client, user, company="kedai") == ["Kedai Data"]
+    assert listed(client, user, company="100%") == ["Awan 100% Tech"]
+    assert listed(client, user, company="_") == []
+    assert listed(client, user, stage="saved", company="awan") == ["Awan 100% Tech"]
+
+
+def test_filter_by_date_range(client, make_user):
+    user = make_user()
+    early = saved_application(client, user, company="Early")
+    late = saved_application(client, user, company="Late")
+    saved_application(client, user, company="Not sent")
+    assert patch_app(client, user, early["id"], stage="applied", date_applied="2026-12-01").status_code == 200
+    assert patch_app(client, user, late["id"], stage="applied", date_applied="2026-12-20").status_code == 200
+
+    assert listed(client, user, **{"from": "2026-12-01", "to": "2026-12-20"}) == ["Late", "Early"]
+    assert listed(client, user, **{"from": "2026-12-02"}) == ["Late"]
+    assert listed(client, user, to="2026-12-01") == ["Early"]
+
+
+def test_bad_filters(client, make_user):
+    user = make_user()
+    response = client.get("/applications", params={"stage": "hired"}, headers=user["headers"])
+    assert response.status_code == 422
+    error = response.json()["detail"][0]
+    assert (error["loc"][-1], error["msg"]) == ("stage", "Choose one of the five stages.")
+
+    response = client.get("/applications", params={"from": "2026-12-20", "to": "2026-12-01"}, headers=user["headers"])
+    assert response.status_code == 422
+    error = response.json()["detail"][0]
+    assert (error["loc"][-1], error["msg"]) == ("from", "The start date must be on or before the end date.")

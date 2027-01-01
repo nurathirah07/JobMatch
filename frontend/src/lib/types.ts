@@ -3,8 +3,11 @@ export type User = {
   name: string;
   email: string;
   target_role: string | null;
+  key_skills: string[];
   created_at: string;
 };
+
+export type ProfileInput = { name: string; target_role: string | null; key_skills: string[] };
 
 export type SectionKey = "skills" | "education" | "experience" | "projects";
 
@@ -51,8 +54,13 @@ export type Match = {
   warning: string | null;
   /** The application saved for this job, if any. */
   application_id: number | null;
+  /** Null until the user first asks for rewrite suggestions. */
+  suggestions: Suggestion[] | null;
   created_at: string;
 };
+
+/** One rewritten resume bullet (FR-12). `added_keywords` are ticked skills the rewrite adds. */
+export type Suggestion = { original: string; rewritten: string; added_keywords: string[] };
 
 export type Stage = "saved" | "applied" | "interview" | "offer" | "rejected";
 
@@ -72,9 +80,30 @@ export type Application = {
   match: { id: number; total_score: number } | null;
 };
 
+/** One resume version's sent applications (Applied or later) and how many got a response. */
+export type ResumeStats = { resume_id: number; label: string; applications: number; responses: number };
+
+/** GET /stats. Rates are 0 to 1, or null when nothing could be counted yet. */
+export type Stats = {
+  total: number;
+  by_stage: Record<Stage, number>;
+  response_rate: number | null;
+  offer_rate: number | null;
+  interview_to_offer: number | null;
+  average_score: number | null;
+  follow_ups_due: Application[];
+  overdue: Application[];
+  stale: Application[];
+  by_resume: ResumeStats[];
+};
+
+/** Tracker filters (FR-18); a filter that is not set is left out of the request. */
+export type ApplicationFilters = Partial<{ company: string; stage: Stage; from: string; to: string }>;
+
 export type ApplicationPatch = Partial<{
   stage: Stage;
   date_applied: string | null;
+  follow_up_date: string | null;
   contact_name: string | null;
   notes: string | null;
 }>;

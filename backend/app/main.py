@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import get_settings
-from app.routers import applications, auth, jobs, match, me, resumes
+from app.routers import applications, auth, jobs, match, me, resumes, stats
 from app.services.skills import warm_up
 
 settings = get_settings()
@@ -94,3 +94,4 @@ app.include_router(resumes.router)
 app.include_router(jobs.router)
 app.include_router(match.router)
 app.include_router(applications.router)
+app.include_router(stats.router)

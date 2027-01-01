@@ -1,14 +1,14 @@
 import re
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import Resume, User
-from app.schemas import ResumeDetailOut, ResumeOut
+from app.schemas import ResumeDetailOut, ResumeOut, ResumePatchIn
 from app.services.extract import ExtractionError, UnsupportedFileType, extract_text
 from app.services.sections import detect_sections
 from app.services.skills import extract_skills
@@ -83,6 +83,34 @@ def get_resume(resume_id: int, user: User = Depends(get_current_user), db: Sessi
 
 @router.delete("/{resume_id}", status_code=204)
 def delete_resume(resume_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
-    db.delete(own_resume(db, user, resume_id))
+    resume = own_resume(db, user, resume_id)
+    was_default = resume.is_default
+    db.delete(resume)
+    db.flush()
+    if was_default:
+        # The newest remaining version becomes the default (M4 plan U12).
+        newest = db.scalar(
+            select(Resume).where(Resume.user_id == user.id).order_by(Resume.uploaded_at.desc(), Resume.id.desc())
+        )
+        if newest is not None:
+            newest.is_default = True
     db.commit()
     return Response(status_code=204)
+
+
+@router.patch("/{resume_id}", response_model=ResumeOut)
+def update_resume(
+    resume_id: int, body: ResumePatchIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> Resume:
+    resume = own_resume(db, user, resume_id)
+    if body.label is not None:
+        resume.label = body.label
+    if body.is_default:
+        # Clear the others first, in its own statement, so Postgres never sees two defaults at once.
+        db.execute(
+            update(Resume).where(Resume.user_id == user.id, Resume.id != resume.id).values(is_default=False)
+        )
+        resume.is_default = True
+    db.commit()
+    db.refresh(resume)
+    return resume

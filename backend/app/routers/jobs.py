@@ -2,18 +2,17 @@ from collections.abc import Callable
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.clock import today
 from app.db import get_db
 from app.deps import get_current_user
-from app.models import ExtractUsage, JobDescription, User
+from app.models import JobDescription, User
 from app.schemas import MAX_JOB_TEXT, JobExtractIn, JobExtractOut, JobIn, JobOut
 from app.services.job_extract import Ask, ExtractFailed, JobFields, extract_job, get_gemini
 from app.services.job_page import FetchedPage, PageRefused, PageUnreadable, get_page_fetcher, job_from_html, page_text
 from app.services.skills import extract_skills
+from app.services.usage import count_use
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -61,35 +60,6 @@ NOT_SET_UP = "Filling in the details is not set up on this server. Type them in 
 GEMINI_FAILED = "Could not fill in the details just now. Type them in, or try again in a minute."
 
 
-def _count_extract(db: Session, user: User) -> None:
-    """Counts this call against the user's 30 a day (Malaysia days), or refuses it."""
-    day = today()
-    todays = (ExtractUsage.user_id == user.id, ExtractUsage.day == day)
-    for attempt in range(2):
-        # One statement reads and adds, so calls made at the same moment cannot both count once.
-        counted = db.execute(
-            update(ExtractUsage)
-            .where(*todays, ExtractUsage.count < DAILY_EXTRACTS)
-            .values(count=ExtractUsage.count + 1)
-            .returning(ExtractUsage.count)
-        ).scalar_one_or_none()
-        if counted is not None:
-            db.commit()
-            return
-        if db.scalar(select(ExtractUsage.id).where(*todays)) is not None:
-            db.rollback()
-            raise HTTPException(status_code=429, detail=TOO_MANY)
-        db.add(ExtractUsage(user_id=user.id, day=day, count=1))
-        try:
-            db.commit()
-            return
-        except IntegrityError:
-            # Two first calls of the day at once: the other one created the row, so count on it.
-            db.rollback()
-            if attempt == 1:
-                raise
-
-
 def _fields_out(fields: JobFields, source: Literal["page", "ai"]) -> JobExtractOut:
     """Cut each field to what a job can hold, so the filled form passes the job's own checks."""
     return JobExtractOut(
@@ -112,7 +82,7 @@ def extract_job_fields(
     ask: Ask | None = Depends(get_gemini),
 ) -> JobExtractOut:
     """Fills in a job's fields from a pasted post or link. Nothing is saved."""
-    _count_extract(db, user)
+    count_use(db, user, "extract", DAILY_EXTRACTS, TOO_MANY)
     text = body.text or ""
     page_url = ""
     if body.url is not None:

@@ -13,17 +13,30 @@ import {
   type DragStartEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { ApplicationCard, DraggedCard, cardDragId } from "@/components/tracker/ApplicationCard";
+import { TrackerFilters, type FilterErrors } from "@/components/tracker/TrackerFilters";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
 import { groupByStage, moveTo, stageFromDrop } from "@/lib/board";
 import { listApplications, updateApplication } from "@/lib/endpoints";
-import { errorMessage } from "@/lib/forms";
+import { errorMessage, serverFieldErrors } from "@/lib/forms";
 import { STAGE_LABELS, STAGES } from "@/lib/stages";
-import type { Application, Stage } from "@/lib/types";
+import type { Application, ApplicationFilters, Stage } from "@/lib/types";
+
+/** The count under the title; while a filter is set it counts the matches, not every application. */
+function countText(count: number, filtered: boolean): string {
+  const noun = count === 1 ? "application" : "applications";
+  if (!filtered) return `${count} ${noun}`;
+  return `${count} ${noun} ${count === 1 ? "matches" : "match"} these filters`;
+}
+
+function filterNote(count: number, filtered: boolean): string {
+  if (!filtered) return `Showing all ${countText(count, false)}.`;
+  return count === 0 ? "No applications match these filters." : `${countText(count, true)}.`;
+}
 
 type BoardState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; apps: Application[] };
 
@@ -83,8 +96,13 @@ export function TrackerBoard() {
   const [actionError, setActionError] = useState<string | null>(null);
   // The card last moved with its menu, which takes focus when it mounts in its new column.
   const [focusId, setFocusId] = useState<number | null>(null);
-  const [moveNote, setMoveNote] = useState("");
+  // Read out by screen readers: where a card went, or what a filter found.
+  const [boardNote, setBoardNote] = useState("");
   const [dragged, setDragged] = useState<Application | null>(null);
+  const [filters, setFilters] = useState<ApplicationFilters>({});
+  const [filterErrors, setFilterErrors] = useState<FilterErrors>({});
+  // Only the newest filter request may change the board.
+  const filterRequest = useRef(0);
   // Mouse and touch only (M3 plan T4). A short travel before a drag lets a click open the card's link,
   // and a long press before a touch drag lets a swipe scroll the board.
   const sensors = useSensors(
@@ -99,6 +117,27 @@ export function TrackerBoard() {
   function retry() {
     setState({ status: "loading" });
     fetchApplications(setState);
+  }
+
+  /** Reloads the board with new filters. On a failure the board keeps the cards it has. */
+  function applyFilters(next: ApplicationFilters) {
+    const request = ++filterRequest.current;
+    setFilters(next);
+    setFilterErrors({});
+    setActionError(null);
+    listApplications(next).then(
+      (found) => {
+        if (request !== filterRequest.current) return;
+        setState({ status: "ready", apps: found });
+        setBoardNote(filterNote(found.length, Object.keys(next).length > 0));
+      },
+      (error) => {
+        if (request !== filterRequest.current) return;
+        const fieldErrors = serverFieldErrors(error);
+        if (Object.keys(fieldErrors).length) setFilterErrors(fieldErrors);
+        else setActionError(errorMessage(error));
+      },
+    );
   }
 
   const apps = state.status === "ready" ? state.apps : [];
@@ -129,7 +168,7 @@ export function TrackerBoard() {
       replace(await updateApplication(id, { stage }));
     } catch (error) {
       replace(before);
-      setMoveNote("");
+      setBoardNote("");
       setActionError(`Could not move "${before.job.title}". ${errorMessage(error)}`);
     }
   }
@@ -138,7 +177,7 @@ export function TrackerBoard() {
     const app = apps.find((candidate) => candidate.id === id);
     if (!app || app.stage === stage) return;
     setFocusId(id);
-    setMoveNote(`Moved "${app.job.title}" to ${STAGE_LABELS[stage]}.`);
+    setBoardNote(`Moved "${app.job.title}" to ${STAGE_LABELS[stage]}.`);
     void move(id, stage);
   }
 
@@ -156,15 +195,14 @@ export function TrackerBoard() {
 
   const count = apps.length;
   const columns = groupByStage(apps);
+  const filtered = Object.keys(filters).length > 0;
 
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <h1 className="text-title font-bold tracking-tight">Tracker</h1>
-        {state.status === "ready" && (
-          <p className="text-muted tabular-nums">
-            {count} {count === 1 ? "application" : "applications"}
-          </p>
+        {state.status === "ready" && !(filtered && count === 0) && (
+          <p className="text-muted tabular-nums">{countText(count, filtered)}</p>
         )}
       </header>
 
@@ -181,7 +219,7 @@ export function TrackerBoard() {
           </Button>
         </div>
       )}
-      {state.status === "ready" && count === 0 && (
+      {state.status === "ready" && count === 0 && !filtered && (
         <div className="flex flex-col items-start gap-2">
           <p className="text-muted">No applications yet. Run a match, then press Save as application to add the job here.</p>
           <TextLink href="/match/new" className="inline-flex min-h-11 items-center text-sm">
@@ -189,30 +227,35 @@ export function TrackerBoard() {
           </TextLink>
         </div>
       )}
-      {state.status === "ready" && count > 0 && (
+      {state.status === "ready" && (count > 0 || filtered) && (
         <div className="flex flex-col gap-4">
+          <TrackerFilters onChange={applyFilters} errors={filterErrors} />
           {actionError && <Alert tone="error">{actionError}</Alert>}
           <p role="status" className="sr-only">
-            {moveNote}
+            {boardNote}
           </p>
-          <DndContext
-            sensors={sensors}
-            onDragStart={onDragStart}
-            onDragEnd={onDragEnd}
-            onDragCancel={() => setDragged(null)}
-            accessibility={{
-              announcements,
-              screenReaderInstructions: { draggable: "To move this card with the keyboard, use its Move to menu." },
-            }}
-          >
-            {/* relative: the cards' sr-only text is absolutely positioned, and must scroll and clip with the board */}
-            <div className="relative grid auto-cols-[minmax(12.5rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
-              {STAGES.map((stage) => (
-                <Column key={stage} stage={stage} apps={columns[stage]} onMove={moveFromMenu} focusId={focusId} />
-              ))}
-            </div>
-            <DragOverlay>{dragged ? <DraggedCard app={dragged} /> : null}</DragOverlay>
-          </DndContext>
+          {count === 0 ? (
+            <p className="text-muted">No applications match these filters.</p>
+          ) : (
+            <DndContext
+              sensors={sensors}
+              onDragStart={onDragStart}
+              onDragEnd={onDragEnd}
+              onDragCancel={() => setDragged(null)}
+              accessibility={{
+                announcements,
+                screenReaderInstructions: { draggable: "To move this card with the keyboard, use its Move to menu." },
+              }}
+            >
+              {/* relative: the cards' sr-only text is absolutely positioned, and must scroll and clip with the board */}
+              <div className="relative grid auto-cols-[minmax(12.5rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
+                {STAGES.map((stage) => (
+                  <Column key={stage} stage={stage} apps={columns[stage]} onMove={moveFromMenu} focusId={focusId} />
+                ))}
+              </div>
+              <DragOverlay>{dragged ? <DraggedCard app={dragged} /> : null}</DragOverlay>
+            </DndContext>
+          )}
         </div>
       )}
     </div>

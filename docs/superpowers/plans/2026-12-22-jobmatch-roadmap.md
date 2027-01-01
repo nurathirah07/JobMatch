@@ -269,12 +269,14 @@ Requirements: FR-03, FR-06, FR-11 (page part), FR-12, FR-17, FR-18, FR-19, NFR-0
 - [ ] `GET /applications?stage=&company=&from=&to=`, with a search and filter bar on Tracker.
 - [ ] `GET /stats`: totals per stage, response rate (G3), average match score. Dashboard page, with an empty state for new users.
 - [ ] Tests: suggestions with Gemini mocked (success, timeout, invalid JSON); job autofill with Gemini mocked (success, a field the post does not state comes back empty, timeout, invalid JSON, text over 20,000 characters gives 422); stats on a fixed set of applications; account delete leaves no rows behind (Review Focus 4).
+- [ ] Added Dec 26, after reviewing a similar Malaysian product (ideas only; none of its name, copy or layout): the user ticks which missing skills they have before Gemini rewrites bullets, and Gemini writes `[add number]` instead of inventing a fact; the dashboard adds offer rate and "interview to offer" (a separate interview rate would equal the spec's response rate), a "Needs attention" list (follow-ups due, overdue follow-ups, applications with no change for 14 days), and results per resume version. Detail: [the M4 plan](2026-12-26-m4-should-items.md).
 
 ### M5: Could items and quality (Week 5: Jan 25–31)
 
 Requirements: FR-13, FR-20, FR-21, and checks for NFR-01, NFR-06, NFR-08, NFR-09.
 
 - [ ] `services/ats.py`, run at upload (G11): PDF page count, images (`page.images`), tables (`page.find_tables()`), missing sections. For DOCX use `doc.tables` and `doc.inline_shapes`; DOCX files have no reliable page count, so show "n/a".
+- [ ] Added Dec 26: Malaysian resume details in the same check. Note whether the resume states a CGPA, a MUET band and SPM or STPM results, and warn when it shows an IC number, race, religion or age, which Malaysian employers do not need and PDPA 2010 favours leaving out.
 - [ ] Weekly counts in `GET /stats`, and a bar chart on the Dashboard.
 - [ ] `GET /applications/export`: CSV through `StreamingResponse`, with an Export button on Settings. Put a `'` before any cell that starts with `=`, `+`, `-` or `@`, so a spreadsheet does not run it as a formula.
 - [ ] `scripts/evaluate.py`: score the 20 pairs and report the Spearman correlation with your ratings and "agreed on X of 20". Fix the agreement bands before you run it: rating 1–2 means a score under 50, rating 3 means 50–69, rating 4–5 means 70 or more. Try other weights in steps of 0.1 that sum to 1, and settle G7. With only 20 pairs, tuned weights partly fit these pairs, so report the default weights' result next to the tuned one.
@@ -295,6 +297,13 @@ Requirements: FR-22, D11.
 - [ ] Backend: add `chrome-extension://<extension id>` to `CORS_ORIGINS`. Fix the extension ID with a `key` in `manifest.json`, so the unpacked and the Chrome Web Store builds share one origin.
 - [ ] Tests: JSON-LD reading on saved copies of three job pages (one with `JobPosting`, one with several JSON-LD blocks, one with none), and the popup's save flow with the API mocked.
 - [ ] Load it unpacked for the demo; publishing to the Chrome Web Store is optional (section 3.2).
+
+### M8: Ideas from the Dec 26 review (optional, after M7)
+
+Chosen by the user on Dec 26 from a review of a similar Malaysian product. Outside the spec's requirements; plan them only after M7.
+
+- [ ] AI follow-up drafts: for an application on the "Needs attention" list, Gemini drafts a short, polite follow-up email for that job. The user edits it and copies it, or opens it in their own email app with a `mailto:` link. JobMatch never sends email. Counts against a daily limit like suggestions.
+- [ ] Job source tracking: `applications.source` (LinkedIn, JobStreet, Indeed, MYFutureJobs, referral, company site, other), set on save and editable on Application detail, with applications and response rate per source on the Dashboard. The extension (M7) fills it from the page's site.
 
 ## 6. Next step
 

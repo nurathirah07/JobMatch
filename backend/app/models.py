@@ -1,7 +1,22 @@
 import enum
 from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text, UniqueConstraint, false
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    false,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -31,11 +46,23 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     target_role: Mapped[str | None] = mapped_column(String(100))
+    # FR-03 (M4 plan U2): a list of skill names; null means none were given.
+    key_skills: Mapped[list | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Resume(Base):
     __tablename__ = "resumes"
+    # One default resume per user (FR-06, M4 plan U12); a partial index works on SQLite and Postgres.
+    __table_args__ = (
+        Index(
+            "uq_resumes_one_default",
+            "user_id",
+            unique=True,
+            sqlite_where=text("is_default"),
+            postgresql_where=text("is_default"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = _user_fk()
@@ -96,6 +123,8 @@ class Application(Base):
         default=Stage.saved,
     )
     responded: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Sticky like `responded`: true once the stage became Offer (M4 plan U4).
+    offered: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     date_applied: Mapped[date | None] = mapped_column(Date)
     follow_up_date: Mapped[date | None] = mapped_column(Date)
     contact_name: Mapped[str | None] = mapped_column(String(200))
@@ -119,13 +148,17 @@ class Skill(Base):
     exact_case: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
-class ExtractUsage(Base):
-    """How many times a user filled in a job from a post or link on one Malaysia day (M3 Task 12)."""
+class AiUsage(Base):
+    """How many times a user used one AI feature on one Malaysian day (M4 plan U8).
 
-    __tablename__ = "extract_usage"
-    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_extract_usage_user_day"),)
+    `kind` is "extract" (job fill-in, M3 Task 12) or "suggest" (bullet suggestions, M4 Task 6).
+    """
+
+    __tablename__ = "ai_usage"
+    __table_args__ = (UniqueConstraint("user_id", "day", "kind", name="uq_ai_usage_user_day_kind"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = _user_fk()
     day: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(20))
     count: Mapped[int] = mapped_column(Integer, default=0)

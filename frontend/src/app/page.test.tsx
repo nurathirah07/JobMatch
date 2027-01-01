@@ -58,12 +58,12 @@ test("the demo button is hidden without demo settings", () => {
   expect(screen.queryByRole("button", { name: "Try the demo account" })).not.toBeInTheDocument();
 });
 
-test("the demo button logs in and opens the tracker", async () => {
+test("the demo button logs in and opens the dashboard", async () => {
   withDemo();
   mockLogin.mockResolvedValue(undefined);
   render(<Home />);
   fireEvent.click(screen.getByRole("button", { name: "Try the demo account" }));
-  await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tracker"));
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/dashboard"));
   expect(mockLogin).toHaveBeenCalledWith("demo@jobmatch.example", "demo-password-2027");
 });
 

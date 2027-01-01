@@ -6,6 +6,13 @@ export function formatUploadDate(iso: string): string {
   return UPLOAD_DATE.format(new Date(iso));
 }
 
+const DAY = new Intl.DateTimeFormat("en-MY", { dateStyle: "medium", timeZone: "UTC" });
+
+/** A calendar day (YYYY-MM-DD) as "11 Jan 2027". Read as UTC so no time zone moves it to another day. */
+export function formatDay(day: string): string {
+  return DAY.format(new Date(`${day}T00:00:00Z`));
+}
+
 export const SECTION_ORDER: SectionKey[] = ["skills", "education", "experience", "projects"];
 
 export const SECTION_LABELS: Record<SectionKey, string> = {

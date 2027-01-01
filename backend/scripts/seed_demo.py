@@ -4,9 +4,11 @@ Run from backend/ with DEMO_EMAIL and DEMO_PASSWORD set (in .env or the shell):
 
     .venv\\Scripts\\python.exe -m scripts.seed_demo
 
-It deletes the account with that email, if there is one, and builds it again: one
-resume and nine jobs, each with a match and an application. The jobs, companies and
-the person are fictional. Run it again to undo what visitors changed.
+It deletes the account with that email, if there is one, and builds it again: two
+resume versions and nine jobs, each with a match and an application, with follow-ups
+due, one overdue and one gone quiet, so every Dashboard section has something in it
+(M4 plan Task 13). The jobs, companies and the person are fictional. Run it again to
+undo what visitors changed.
 """
 
 import json
@@ -28,6 +30,17 @@ from app.services.skills import extract_skills
 
 DEMO_DIR = Path(__file__).resolve().parent.parent / "data" / "demo"
 RESPONDED = {Stage.interview, Stage.offer}
+SECOND_LABEL = "CV v2, projects first"
+
+
+def projects_first(text: str) -> str:
+    """The same resume with its Projects section moved up, under the name and role."""
+    lines = text.rstrip().splitlines()
+    skills, projects = lines.index("Skills"), lines.index("Projects")
+    body = lines[skills:projects]
+    while body and not body[-1].strip():
+        body.pop()
+    return "\n".join(lines[:skills] + lines[projects:] + [""] + body) + "\n"
 
 
 @dataclass(frozen=True)
@@ -51,22 +64,28 @@ def seed_demo(db: Session, email: str, password: str, data_dir: Path = DEMO_DIR)
         email=email,
         password_hash=hash_password(password),
         target_role="Junior Software Developer",
+        key_skills=["Python", "SQL", "React", "Git"],
     )
     db.add(user)
     db.flush()
 
-    resume_text = (data_dir / "resume.txt").read_text(encoding="utf-8")
-    sections = detect_sections(resume_text)
-    resume = Resume(
-        user_id=user.id,
-        label="Software Developer",
-        file_name="aina-rahman-resume.pdf",
-        raw_text=resume_text,
-        sections=sections,
-        skills=extract_skills(resume_text),
-        is_default=True,
-    )
-    db.add(resume)
+    first_text = (data_dir / "resume.txt").read_text(encoding="utf-8")
+    versions = {}
+    for key, label, file_name, text in (
+        ("v1", "Software Developer", "aina-rahman-resume.pdf", first_text),
+        ("v2", SECOND_LABEL, "aina-rahman-resume-v2.pdf", projects_first(first_text)),
+    ):
+        resume = Resume(
+            user_id=user.id,
+            label=label,
+            file_name=file_name,
+            raw_text=text,
+            sections=detect_sections(text),
+            skills=extract_skills(text),
+            is_default=key == "v1",
+        )
+        db.add(resume)
+        versions[key] = resume
     db.flush()
 
     now = datetime.now(timezone.utc)
@@ -74,6 +93,8 @@ def seed_demo(db: Session, email: str, password: str, data_dir: Path = DEMO_DIR)
     for entry in entries:
         stage = Stage(entry["stage"])
         days_ago = entry["days_ago"]
+        resume = versions[entry.get("resume", "v1")]
+        follow_up = entry.get("follow_up_in_days")
         job = JobDescription(
             user_id=user.id,
             title=entry["title"],
@@ -86,7 +107,7 @@ def seed_demo(db: Session, email: str, password: str, data_dir: Path = DEMO_DIR)
         db.add(job)
         db.flush()
 
-        scores = score_match(resume_text, sections, entry["text"])
+        scores = score_match(resume.raw_text, resume.sections, entry["text"])
         match = MatchResult(
             user_id=user.id,
             resume_id=resume.id,
@@ -111,7 +132,9 @@ def seed_demo(db: Session, email: str, password: str, data_dir: Path = DEMO_DIR)
                 stage=stage,
                 # Rejected ones in the demo went through an interview first (plan Task 9).
                 responded=stage in RESPONDED or stage == Stage.rejected,
+                offered=stage == Stage.offer,
                 date_applied=None if stage == Stage.saved else today() - timedelta(days=days_ago),
+                follow_up_date=None if follow_up is None else today() + timedelta(days=follow_up),
                 contact_name=entry.get("contact_name"),
                 notes=entry.get("notes"),
                 updated_at=now - timedelta(days=days_ago),
@@ -119,7 +142,7 @@ def seed_demo(db: Session, email: str, password: str, data_dir: Path = DEMO_DIR)
         )
 
     db.commit()
-    return DemoReport(resumes=1, jobs=len(entries), matches=len(entries), applications=len(entries))
+    return DemoReport(resumes=len(versions), jobs=len(entries), matches=len(entries), applications=len(entries))
 
 
 def main() -> None:
@@ -133,7 +156,7 @@ def main() -> None:
     with SessionLocal() as db:
         report = seed_demo(db, settings.demo_email, settings.demo_password)
     print(
-        f"Demo account ready: {report.resumes} resume, {report.jobs} jobs, "
+        f"Demo account ready: {report.resumes} resumes, {report.jobs} jobs, "
         f"{report.matches} matches, {report.applications} applications."
     )
 
