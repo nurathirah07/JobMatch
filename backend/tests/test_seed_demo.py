@@ -133,3 +133,18 @@ def test_demo_dashboard_has_every_section(client, db_session):
     assert body["follow_ups_due"] and body["overdue"] and body["stale"]
     assert len(body["by_resume"]) == 2
     assert body["offer_rate"] is not None and body["offer_rate"] > 0
+
+
+def test_seed_demo_resumes_have_a_text_format_check(db_session):
+    seed_demo(db_session, EMAIL, PASSWORD)
+    resumes = list(db_session.scalars(select(Resume).where(Resume.user_id == demo_user(db_session).id)))
+    assert len(resumes) == 2
+    for resume in resumes:
+        assert resume.ats is not None
+        assert (resume.ats["file_type"], resume.ats["pages"], resume.ats["images"], resume.ats["tables"]) == (
+            None,
+            None,
+            None,
+            None,
+        )
+        assert resume.ats["missing_sections"] == []

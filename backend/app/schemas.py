@@ -134,8 +134,24 @@ class ResumeOut(BaseModel):
     uploaded_at: UtcDatetime
 
 
+class AtsReport(BaseModel):
+    """The format check's facts; the page turns them into words. File facts are None
+    for a Word file's page count, and for a resume built from text."""
+
+    file_type: Literal["pdf", "docx"] | None
+    pages: int | None
+    images: int | None
+    tables: int | None
+    missing_sections: list[str]
+    has_cgpa: bool
+    has_muet: bool
+    has_spm_stpm: bool
+    personal: list[str]
+
+
 class ResumeDetailOut(ResumeOut):
     raw_text: str
+    ats: AtsReport | None = None
 
 
 MAX_JOB_TEXT = 20_000
