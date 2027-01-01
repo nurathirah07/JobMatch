@@ -230,3 +230,11 @@ test("eight empty weeks show a sentence instead of a chart", async () => {
   expect(weekly.getByText("No applications sent in the last 8 weeks.")).toBeInTheDocument();
   expect(weekly.queryByRole("table")).not.toBeInTheDocument();
 });
+
+test("stats from an older server without weekly counts still show the Dashboard", async () => {
+  mockStats.mockResolvedValue({ ...STATS, weekly: undefined } as unknown as Stats);
+  render(<Dashboard />);
+
+  expect(await screen.findByRole("region", { name: "Rates and average score" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Applications sent per week" })).not.toBeInTheDocument();
+});

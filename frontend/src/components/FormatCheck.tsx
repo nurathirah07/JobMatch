@@ -25,7 +25,7 @@ function joinWords(words: string[]) {
 }
 
 function fileRows(ats: AtsReport): Row[] {
-  if (ats.file_type === null || ats.images === null || ats.tables === null) {
+  if (ats.file_type === null) {
     return ["Pages", "Images", "Tables"].map((title) => ({ title, ...NOT_CHECKED }));
   }
   let pages: Row;
@@ -37,7 +37,9 @@ function fileRows(ats: AtsReport): Row[] {
     pages = { title: "Pages", text: count(ats.pages, "page", "pages"), tone: "fine" };
   }
   const images: Row =
-    ats.images === 0
+    ats.images === null
+      ? { title: "Images", ...NOT_CHECKED }
+      : ats.images === 0
       ? { title: "Images", text: "No images", tone: "fine" }
       : {
           title: "Images",
@@ -45,7 +47,9 @@ function fileRows(ats: AtsReport): Row[] {
           tone: "warning",
         };
   const tables: Row =
-    ats.tables === 0
+    ats.tables === null
+      ? { title: "Tables", ...NOT_CHECKED }
+      : ats.tables === 0
       ? { title: "Tables", text: "No tables", tone: "fine" }
       : {
           title: "Tables",
@@ -80,14 +84,15 @@ function rows(ats: AtsReport): Row[] {
 }
 
 /** How an applicant tracking system is likely to read the file (FR-13). */
-export function FormatCheck({ ats }: { ats: AtsReport | null }) {
+export function FormatCheck({ ats }: { ats: AtsReport | null | undefined }) {
   return (
     <section aria-labelledby="format-heading" className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
       <h2 id="format-heading" className="text-xl font-semibold">
         Format check
       </h2>
       <p className="text-sm text-muted">How an applicant tracking system is likely to read this file.</p>
-      {ats === null ? (
+      {/* undefined: a reply from a backend not yet updated, during a deploy */}
+      {ats == null ? (
         <p className="text-muted">Upload this resume again to run the format check.</p>
       ) : (
         <ul aria-label="Format check" className="flex flex-col gap-5">

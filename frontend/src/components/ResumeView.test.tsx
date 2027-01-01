@@ -188,3 +188,19 @@ test("the format check sits after the skills and before the full text", async ()
   const headings = (await screen.findAllByRole("heading", { level: 2 })).map((heading) => heading.textContent);
   expect(headings).toEqual(["Sections", "Skills found", "Format check", "Full text JobMatch read"]);
 });
+
+test("a PDF whose tables were not scanned shows only Tables as not checked", async () => {
+  const check = await formatCheck({ ...CLEAN, tables: null });
+
+  expect(check.getAllByText("Not checked")).toHaveLength(1);
+  expect(check.getByText("1 page")).toBeVisible();
+  expect(check.getByText("No images")).toBeVisible();
+});
+
+test("a reply from an older server without a format check still shows the page", async () => {
+  mockGetResume.mockResolvedValue({ ...RESUME, ats: undefined } as unknown as ResumeDetail);
+  render(<ResumeView />);
+
+  const check = within(await screen.findByRole("region", { name: "Format check" }));
+  expect(check.getByText("Upload this resume again to run the format check.")).toBeVisible();
+});
