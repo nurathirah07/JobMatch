@@ -91,6 +91,8 @@ export default function ResumesPage() {
       setState((current) =>
         current.status === "ready" ? { ...current, resumes: current.resumes.filter((resume) => resume.id !== id) } : current,
       );
+      // Deleting the default makes the newest remaining resume the default on the server.
+      reload();
     } catch (error) {
       setActionError(errorMessage(error));
     }
