@@ -21,7 +21,22 @@ export type Resume = {
   uploaded_at: string;
 };
 
-export type ResumeDetail = Resume & { raw_text: string };
+export type PersonalDetail = "ic_number" | "race" | "religion" | "age";
+
+/** The format check (FR-13): facts only; FormatCheck writes the words. */
+export type AtsReport = {
+  file_type: "pdf" | "docx" | null;
+  pages: number | null;
+  images: number | null;
+  tables: number | null;
+  missing_sections: SectionKey[];
+  has_cgpa: boolean;
+  has_muet: boolean;
+  has_spm_stpm: boolean;
+  personal: PersonalDetail[];
+};
+
+export type ResumeDetail = Resume & { raw_text: string; ats: AtsReport | null };
 
 export type Job = {
   id: number;

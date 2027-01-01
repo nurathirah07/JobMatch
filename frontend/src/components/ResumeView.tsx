@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { FormatCheck } from "@/components/FormatCheck";
 import { Alert } from "@/components/ui/Alert";
 import { Stop } from "@/components/ui/Stop";
 import { TextLink } from "@/components/ui/TextLink";
@@ -134,6 +135,8 @@ export function ResumeView() {
           </p>
         )}
       </section>
+
+      <FormatCheck ats={resume.ats} />
 
       <details className="rounded-card border border-border bg-surface">
         <summary className="min-h-11 cursor-pointer rounded-card px-6 py-4 text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
