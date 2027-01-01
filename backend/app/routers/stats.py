@@ -13,17 +13,32 @@ from app.clock import KUALA_LUMPUR, today
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import Application, Stage, User
-from app.schemas import ResumeStatsOut, StatsOut
+from app.schemas import ResumeStatsOut, StatsOut, WeekCount
 
 router = APIRouter(tags=["stats"])
 
 FOLLOW_UP_WINDOW_DAYS = 3
 STALE_AFTER_DAYS = 14
 STALE_STAGES = {Stage.applied, Stage.interview}
+WEEKS = 8
 
 
 def _rate(part: int, whole: int) -> float | None:
     return round(part / whole, 3) if whole else None
+
+
+def _weekly(sent: list[Application], day: date) -> list[WeekCount]:
+    """Applications sent in each of the last WEEKS Monday-to-Sunday weeks, ending with this one."""
+    this_monday = day - timedelta(days=day.weekday())
+    mondays = [this_monday - timedelta(weeks=back) for back in range(WEEKS - 1, -1, -1)]
+    counts = dict.fromkeys(mondays, 0)
+    for a in sent:
+        if a.date_applied is None:
+            continue
+        monday = a.date_applied - timedelta(days=a.date_applied.weekday())
+        if monday in counts:
+            counts[monday] += 1
+    return [WeekCount(week_start=monday, count=count) for monday, count in counts.items()]
 
 
 def _malaysian_day(moment: datetime) -> date:
@@ -74,4 +89,5 @@ def read_stats(user: User = Depends(get_current_user), db: Session = Depends(get
         overdue=overdue,
         stale=stale,
         by_resume=sorted(by_resume.values(), key=lambda row: (-row.applications, row.label)),
+        weekly=_weekly(sent, day),
     )

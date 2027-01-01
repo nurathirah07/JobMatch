@@ -391,6 +391,11 @@ class ResumeStatsOut(BaseModel):
     responses: int
 
 
+class WeekCount(BaseModel):
+    week_start: date  # a Monday
+    count: int
+
+
 class StatsOut(BaseModel):
     """GET /stats (FR-19). Rates are 0 to 1, or None when nothing could be counted yet."""
 
@@ -404,3 +409,4 @@ class StatsOut(BaseModel):
     overdue: list[ApplicationOut]
     stale: list[ApplicationOut]
     by_resume: list[ResumeStatsOut]
+    weekly: list[WeekCount]  # applications sent per week, oldest first
