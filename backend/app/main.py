@@ -80,6 +80,8 @@ app.add_middleware(
     allow_origins=settings.cors_origin_list,
     allow_methods=["*"],
     allow_headers=["*"],
+    # The CSV export names its file here; a cross-origin fetch cannot read it otherwise.
+    expose_headers=["Content-Disposition"],
 )
 
 

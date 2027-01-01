@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { useAuth } from "@/lib/auth";
-import { deleteMe, updateMe } from "@/lib/endpoints";
+import { deleteMe, exportApplications, updateMe } from "@/lib/endpoints";
 import { errorMessage, focusFirstInvalid, serverFieldErrors } from "@/lib/forms";
 import type { User } from "@/lib/types";
 import { splitSkills, validateProfile } from "@/lib/validation";
@@ -109,6 +109,42 @@ function ProfileForm({ user, onSaved }: { user: User; onSaved: (user: User) => v
   );
 }
 
+function ExportApplications() {
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onDownload() {
+    setError(null);
+    setDownloading(true);
+    try {
+      const { blob, filename } = await exportApplications();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      // Revoked on the next tick, so the browser has started the download first.
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  return (
+    <div className={CARD}>
+      <p>Download every application as a CSV file you can open in Excel or Google Sheets.</p>
+      {error && <Alert tone="error">{error}</Alert>}
+      <Button variant="secondary" loading={downloading} onClick={onDownload} className="self-start">
+        Download CSV
+      </Button>
+    </div>
+  );
+}
+
 function DeleteAccount({ email, onDeleted }: { email: string; onDeleted: () => void }) {
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -165,6 +201,9 @@ export function Settings() {
       <div className="flex max-w-2xl flex-col gap-8">
         <Section id="profile" title="Profile">
           <ProfileForm key={user.id} user={user} onSaved={updateUser} />
+        </Section>
+        <Section id="export" title="Export">
+          <ExportApplications />
         </Section>
         <Section id="privacy" title="Privacy">
           <div className={CARD}>
