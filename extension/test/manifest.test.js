@@ -36,3 +36,7 @@ test("config.js points at the live API and site", () => {
   expect(API_URL).toBe("https://jobmatch-api-1pu7.onrender.com");
   expect(SITE_URL).toBe("https://jobmatch-dusky-tau.vercel.app");
 });
+
+test("the README names the extension ID the API must allow", () => {
+  expect(readFileSync(join(root, "README.md"), "utf8")).toContain(`chrome-extension://${EXTENSION_ID}`);
+});
