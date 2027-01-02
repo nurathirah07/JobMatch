@@ -14,15 +14,17 @@ The API runs on a free server that sleeps after about 15 minutes without visitor
 flowchart LR
     subgraph Browser
         FE["Next.js app<br/>(React, TypeScript)"]
+        EXT["Chrome extension<br/>Save to JobMatch"]
     end
     Vercel["Vercel<br/>serves the pages"] --> FE
     FE -- "HTTPS, JSON<br/>Bearer token" --> API["FastAPI backend<br/>Render, Singapore"]
+    EXT -- "HTTPS, JSON<br/>Bearer token" --> API
     API -- "SQLAlchemy + psycopg" --> DB[("Neon Postgres")]
     API -- "google-genai" --> Gemini["Google Gemini API"]
     API -- "httpx, one page" --> Page["A job page the<br/>user links to"]
 ```
 
-The browser talks only to the FastAPI backend. It never calls the database or Gemini directly, so the API keys and every user's data stay on the server.
+The browser, and the extension, talk only to the FastAPI backend. It never calls the database or Gemini directly, so the API keys and every user's data stay on the server.
 
 | Layer | Technology | Hosted on |
 |---|---|---|
@@ -32,7 +34,8 @@ The browser talks only to the FastAPI backend. It never calls the database or Ge
 | AI | Google Gemini through the `google-genai` SDK | Google |
 | Database | PostgreSQL | Neon (SQLite for local development and tests) |
 | Auth | JWT (HS256, 24-hour expiry), bcrypt password hashes | Backend |
-| Tests | pytest (backend), Jest and Testing Library (frontend) | Local |
+| Chrome extension | Manifest V3, plain JavaScript modules (see `extension/README.md`) | Loaded unpacked in Chrome or Edge |
+| Tests | pytest (backend), Jest and Testing Library (frontend), Jest (extension) | Local |
 
 ### Frontend (`frontend/`)
 
@@ -119,7 +122,7 @@ Seven tables hold the data. Every table except `skills` belongs to one user, and
 - **Backend.** `render.yaml` is a Render Blueprint for one Python web service in Singapore. Render rebuilds it on every push to `main`. It reads `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRE_HOURS`, `CORS_ORIGINS`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `MAX_UPLOAD_MB` and `DEMO_EMAIL` from its environment.
 - **Frontend.** Vercel builds the `frontend` folder on every push to `main`. It needs `NEXT_PUBLIC_API_URL`, the address of the backend.
 - **Database.** Neon hosts Postgres in the same region as the backend. Migrations and the skill list are applied before each deploy with `alembic upgrade head` and `python -m scripts.seed_skills`, rather than in Render's start command, because a free service restarts each time it wakes.
-- **CORS.** The backend only accepts browser requests from the live frontend's address.
+- **CORS.** The backend only accepts browser requests from the live frontend's address and the extension's fixed `chrome-extension://` address, both listed in `CORS_ORIGINS`.
 - **Secrets** live only in the hosts' environment settings and in local `.env` files that git ignores.
 
 ### Repository layout
@@ -140,6 +143,7 @@ frontend/
   src/components/ UI pieces, grouped by page
   src/lib/        API client, login state, types, helpers
   DESIGN.md       the design system
+extension/        the Save to JobMatch Chrome extension
 docs/             requirements, roadmap and milestone plans
 render.yaml       Render Blueprint
 ```
@@ -149,6 +153,7 @@ render.yaml       Render Blueprint
 ```
 cd backend && .venv/Scripts/python.exe -m pytest
 cd frontend && npm test
+cd extension && npm test
 ```
 
 The backend tests run against a temporary SQLite database and replace Gemini with a fake. They cover parsing, skill extraction, scoring, every API route, and the checks that keep one user out of another's data.

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Save to JobMatch",
+  "version": "0.1.0",
+  "description": "Save the job post you are reading to your JobMatch tracker and see how well your resume matches.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_title": "Save to JobMatch",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzDso6W6a3iC2FbiINbSZ8lbElHAgrL7F3PJvrGOTUlESMxwedTmvzoqlpavHGHB5cxV6mEYK91FklsMuk9yghmqSKCrGmHfeJ3sXdWk5F6+dq9ICBoeu6FZEhqTxeZD7CYxdizb3B1IJ2IBM+zVHc4MntilSLSU/9bxUchnb9r6um45dYjWs5Ha5GMflcFwFXQcU+MgV4MmRkPL3A1JghyFYDsDlChrVTT0XG0cBUMK2NqaxEhzs3LFnLq2bXkql6dV61lPkCKkDW6hBTelGEgQSqBGh34Lkj/SlqhZ0daZh/JLgEi318k3BmEGq+9dZFAdLUor0QVfFTajklVU2kQIDAQAB"
+}

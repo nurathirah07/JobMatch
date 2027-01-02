@@ -1,0 +1,14 @@
+{
+  "name": "jobmatch-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Save to JobMatch: save the job post you are reading to your JobMatch tracker.",
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2"
+  }
+}
