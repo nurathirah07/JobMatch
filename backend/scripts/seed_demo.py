@@ -24,6 +24,7 @@ from app.clock import today
 from app.config import get_settings
 from app.models import Application, JobDescription, MatchResult, Resume, Stage, User
 from app.security import hash_password
+from app.services.ats import check_text
 from app.services.scoring import score_match
 from app.services.sections import detect_sections
 from app.services.skills import extract_skills
@@ -75,13 +76,16 @@ def seed_demo(db: Session, email: str, password: str, data_dir: Path = DEMO_DIR)
         ("v1", "Software Developer", "aina-rahman-resume.pdf", first_text),
         ("v2", SECOND_LABEL, "aina-rahman-resume-v2.pdf", projects_first(first_text)),
     ):
+        sections = detect_sections(text)
         resume = Resume(
             user_id=user.id,
             label=label,
             file_name=file_name,
             raw_text=text,
-            sections=detect_sections(text),
+            sections=sections,
             skills=extract_skills(text),
+            # Built from text, so only the text facts: pages, images and tables show as not checked.
+            ats=check_text(text, sections),
             is_default=key == "v1",
         )
         db.add(resume)

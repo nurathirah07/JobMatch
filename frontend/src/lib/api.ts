@@ -98,10 +98,23 @@ export function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> 
   return options.slowByDesign ? request<T>(path, options) : trackSlow(() => request<T>(path, options));
 }
 
-async function request<T>(path: string, options: ApiOptions): Promise<T> {
-  const headers: Record<string, string> = {};
+function authHeaders(): Record<string, string> {
   const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/** A failed reply as an ApiError; a 401 outside /auth also logs the user out. */
+async function failure(path: string, response: { status: number; json: () => Promise<unknown> }): Promise<ApiError> {
+  const data = await response.json().catch(() => null);
+  if (response.status === 401 && !path.startsWith("/auth/")) {
+    clearToken();
+    onUnauthorized();
+  }
+  return toApiError(response.status, data);
+}
+
+async function request<T>(path: string, options: ApiOptions): Promise<T> {
+  const headers = authHeaders();
   let body = options.body;
   if (options.json !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -116,12 +129,34 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
   }
 
   if (response.status === 204) return undefined as T;
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data as T;
+  if (!response.ok) throw await failure(path, response);
+  return (await response.json().catch(() => null)) as T;
+}
 
-  if (response.status === 401 && !path.startsWith("/auth/")) {
-    clearToken();
-    onUnauthorized();
-  }
-  throw toApiError(response.status, data);
+export type Download = { blob: Blob; filename: string };
+
+const DOWNLOAD_NAME = /filename="([^"]+)"/;
+
+/**
+ * Downloads a file with the login token in its header, which a plain link cannot send (M5 plan V8).
+ * The name comes from the reply's Content-Disposition header.
+ */
+export function apiDownload(path: string, fallbackName = "download"): Promise<Download> {
+  return trackSlow(async () => {
+    let response: {
+      ok: boolean;
+      status: number;
+      headers: { get: (name: string) => string | null };
+      blob: () => Promise<Blob>;
+      json: () => Promise<unknown>;
+    };
+    try {
+      response = await fetch(`${API_URL}${path}`, { method: "GET", headers: authHeaders() });
+    } catch {
+      throw new ApiError(0, NETWORK_ERROR);
+    }
+    if (!response.ok) throw await failure(path, response);
+    const filename = DOWNLOAD_NAME.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
+    return { blob: await response.blob(), filename };
+  });
 }

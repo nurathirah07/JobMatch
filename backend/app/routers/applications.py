@@ -1,6 +1,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import StreamingResponse
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -12,6 +13,7 @@ from app.deps import get_current_user
 from app.models import Application, JobDescription, MatchResult, Stage, User
 from app.routers.match import NOT_FOUND as MATCH_NOT_FOUND
 from app.schemas import STAGE_ERROR, ApplicationCreateIn, ApplicationOut, ApplicationPatchIn
+from app.services.export import applications_csv
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 
@@ -101,6 +103,23 @@ def list_applications(
     if date_to:
         query = query.where(Application.date_applied <= date_to)
     return list(db.scalars(query.order_by(Application.updated_at.desc(), Application.id.desc())))
+
+
+# Declared before /{application_id}, so "export" is never read as an id.
+@router.get("/export")
+def export_applications(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> StreamingResponse:
+    query = (
+        select(Application)
+        .where(Application.user_id == user.id)
+        .order_by(Application.updated_at.desc(), Application.id.desc())
+    )
+    applications = list(db.scalars(query).unique())
+    filename = f"jobmatch-applications-{today().isoformat()}.csv"
+    return StreamingResponse(
+        applications_csv(applications),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get("/{application_id}", response_model=ApplicationOut)

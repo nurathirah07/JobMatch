@@ -157,3 +157,45 @@ def test_stats_are_mine_only(client, make_user, db_session):
     other = make_user(email="aina@example.com")
     apply_set(db_session, other["id"])
     assert stats(client, user)["total"] == 0
+
+
+def test_weekly_has_8_mondays_oldest_first(client, make_user):
+    weekly = stats(client, make_user())["weekly"]
+    assert len(weekly) == 8
+    starts = [date.fromisoformat(week["week_start"]) for week in weekly]
+    assert all(start.weekday() == 0 for start in starts)
+    assert starts == sorted(starts)
+    assert starts[-1] == TODAY  # Monday 11 Jan 2027 starts the current week
+    assert starts[0] == TODAY - timedelta(weeks=7)
+    assert all(week["count"] == 0 for week in weekly)
+
+
+def test_weekly_counts_sent_applications_by_date_applied(client, make_user, db_session, monkeypatch):
+    wednesday = date(2027, 1, 13)
+    monkeypatch.setattr(stats_router, "today", lambda: wednesday)
+    user = make_user()
+    for applied, stage in (
+        (date(2027, 1, 11), Stage.applied),
+        (date(2027, 1, 13), Stage.interview),
+        (date(2027, 1, 4), Stage.rejected),
+        (date(2027, 1, 12), Stage.saved),  # a saved card was not sent
+        (date(2026, 11, 16), Stage.applied),  # more than 8 weeks ago
+    ):
+        add_application(db_session, user["id"], stage=stage, date_applied=applied)
+    add_application(db_session, user["id"], stage=Stage.applied)  # sent, no date
+    db_session.commit()
+
+    weekly = stats(client, user)["weekly"]
+    assert weekly[-1] == {"week_start": "2027-01-11", "count": 2}
+    assert weekly[-2] == {"week_start": "2027-01-04", "count": 1}
+    assert sum(week["count"] for week in weekly) == 3
+    assert weekly[0]["week_start"] == "2026-11-23"
+
+
+def test_weekly_uses_malaysian_weeks(client, make_user, db_session):
+    user = make_user()
+    add_application(db_session, user["id"], stage=Stage.applied, date_applied=date(2027, 1, 10))  # a Sunday
+    db_session.commit()
+    weekly = {week["week_start"]: week["count"] for week in stats(client, user)["weekly"]}
+    assert weekly["2027-01-04"] == 1
+    assert weekly["2027-01-11"] == 0

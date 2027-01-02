@@ -13,6 +13,13 @@ export function formatDay(day: string): string {
   return DAY.format(new Date(`${day}T00:00:00Z`));
 }
 
+const WEEK = new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/** The Monday a week starts on (YYYY-MM-DD) as "11 Jan". */
+export function formatWeek(day: string): string {
+  return WEEK.format(new Date(`${day}T00:00:00Z`));
+}
+
 export const SECTION_ORDER: SectionKey[] = ["skills", "education", "experience", "projects"];
 
 export const SECTION_LABELS: Record<SectionKey, string> = {

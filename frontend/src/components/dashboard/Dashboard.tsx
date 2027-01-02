@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
+import { WeeklyChart } from "@/components/dashboard/WeeklyChart";
 import { getStats } from "@/lib/endpoints";
 import { formatDay, formatUploadDate } from "@/lib/format";
 import { errorMessage } from "@/lib/forms";
@@ -136,6 +137,13 @@ function Overview({ stats }: { stats: Stats }) {
           )}
         </ul>
       </Section>
+
+      {/* weekly is missing only in a reply from a backend not yet updated, during a deploy */}
+      {stats.weekly && (
+        <Section id="weekly" title="Applications sent per week">
+          <WeeklyChart weeks={stats.weekly} />
+        </Section>
+      )}
 
       {nothingDue ? (
         <Section id="attention" title="Needs attention">

@@ -1,4 +1,4 @@
-import { apiFetch, setToken } from "./api";
+import { apiDownload, apiFetch, setToken, type Download } from "./api";
 import type { Application, ApplicationFilters, ApplicationPatch, Job, JobExtract, JobInput, Match, Resume, ProfileInput, ResumeDetail, Stats, Suggestion, User } from "./types";
 
 export async function login(email: string, password: string): Promise<void> {
@@ -94,4 +94,8 @@ export function deleteApplication(id: number): Promise<void> {
 
 export function getStats(): Promise<Stats> {
   return apiFetch<Stats>("/stats");
+}
+
+export function exportApplications(): Promise<Download> {
+  return apiDownload("/applications/export", "jobmatch-applications.csv");
 }

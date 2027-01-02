@@ -18,6 +18,7 @@ from app.services.skills import extract_skills, get_nlp
 logger = logging.getLogger(__name__)
 
 SECTION_KEYS = ("skills", "education", "experience", "projects")
+DEFAULT_WEIGHTS = (0.6, 0.3, 0.1)  # keyword, similarity, section
 
 
 @dataclass
@@ -44,26 +45,47 @@ def keyword_score(job_skills: list[str], resume_skills: list[str]) -> float | No
     return sum(skill in found for skill in job_skills) / len(job_skills)
 
 
-def similarity_score(resume_text: str, job_text: str) -> float:
-    resume_clean, job_clean = clean_text(resume_text), clean_text(job_text)
+def cleaned_similarity(resume_clean: str, job_clean: str, background_clean: list[str] | None = None) -> float:
+    """TF-IDF cosine similarity of two texts already passed through clean_text.
+
+    With no background the IDF is fitted on the pair alone, as the app does (roadmap G7).
+    With one, it is fitted on the background texts plus the pair, so a word shared by the
+    pair but rare elsewhere counts for more. scripts/evaluate.py compares the two.
+    """
     if not resume_clean or not job_clean:
         return 0.0
-    # Fitted on the pair only (roadmap G7); M5 checks whether a background set does better.
-    matrix = TfidfVectorizer(ngram_range=(1, 2)).fit_transform([resume_clean, job_clean])
+    vectorizer = TfidfVectorizer(ngram_range=(1, 2))
+    vectorizer.fit([text for text in (background_clean or []) if text] + [resume_clean, job_clean])
+    matrix = vectorizer.transform([resume_clean, job_clean])
     return min(1.0, max(0.0, float(cosine_similarity(matrix[0], matrix[1])[0][0])))
+
+
+def similarity_score(resume_text: str, job_text: str, background: list[str] | None = None) -> float:
+    background_clean = [clean_text(text) for text in background] if background else None
+    return cleaned_similarity(clean_text(resume_text), clean_text(job_text), background_clean)
 
 
 def section_score(sections: dict[str, str]) -> float:
     return sum(bool((sections.get(key) or "").strip()) for key in SECTION_KEYS) / len(SECTION_KEYS)
 
 
-def total_score(keyword: float | None, similarity: float, section: float) -> int:
+def weighted_total(
+    keyword: float | None, similarity: float, section: float, weights: tuple[float, float, float]
+) -> int:
+    """100 x the weighted sum, rounded half up. With no keyword part, the other two weights
+    are scaled to sum to 1, keeping their ratio (roadmap G5)."""
+    keyword_weight, similarity_weight, section_weight = weights
     if keyword is None:
-        raw = 0.75 * similarity + 0.25 * section
+        rest = similarity_weight + section_weight
+        raw = (similarity_weight * similarity + section_weight * section) / rest if rest else 0.0
     else:
-        raw = 0.6 * keyword + 0.3 * similarity + 0.1 * section
+        raw = keyword_weight * keyword + similarity_weight * similarity + section_weight * section
     # Round half up; the inner round() removes float noise such as 46.49999999.
     return max(0, min(100, math.floor(round(100 * raw, 6) + 0.5)))
+
+
+def total_score(keyword: float | None, similarity: float, section: float) -> int:
+    return weighted_total(keyword, similarity, section, DEFAULT_WEIGHTS)
 
 
 def score_match(resume_text: str, resume_sections: dict[str, str], job_text: str) -> MatchScores:

@@ -36,7 +36,8 @@ def normalise_text(text: str) -> str:
     return unicodedata.normalize("NFKC", text).replace("\x00", "")
 
 
-def _file_type(data: bytes, filename: str) -> str:
+def file_type(data: bytes, filename: str) -> str:
+    """"pdf" or "docx", from the extension and the file's first bytes, which must agree."""
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     signature = _SIGNATURES.get(extension)
     if signature is None or not data.startswith(signature):
@@ -91,10 +92,10 @@ def _docx_text(data: bytes) -> str:
 
 
 def extract_text(data: bytes, filename: str) -> str:
-    file_type = _file_type(data, filename)
+    kind = file_type(data, filename)
     try:
         # Third-party parsers raise many different exception types between versions.
-        if file_type == "pdf":
+        if kind == "pdf":
             pages = _pdf_pages(data)
             text, page_count = "\n".join(pages), len(pages)
         else:

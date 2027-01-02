@@ -9,7 +9,8 @@ from app.db import get_db
 from app.deps import get_current_user
 from app.models import Resume, User
 from app.schemas import ResumeDetailOut, ResumeOut, ResumePatchIn
-from app.services.extract import ExtractionError, UnsupportedFileType, extract_text
+from app.services.ats import check_resume
+from app.services.extract import ExtractionError, UnsupportedFileType, extract_text, file_type
 from app.services.sections import detect_sections
 from app.services.skills import extract_skills
 
@@ -54,14 +55,16 @@ def upload_resume(
     except ExtractionError as error:
         status = 415 if isinstance(error, UnsupportedFileType) else 422
         raise HTTPException(status_code=status, detail=error.message) from error
+    sections = detect_sections(text)
     has_resume = db.scalar(select(Resume.id).where(Resume.user_id == user.id).limit(1)) is not None
     resume = Resume(
         user_id=user.id,
         label=(label or "").strip() or _default_label(file_name),
         file_name=file_name,
         raw_text=text,
-        sections=detect_sections(text),
+        sections=sections,
         skills=extract_skills(text),
+        ats=check_resume(data, file_type(data, file_name), text, sections),
         is_default=not has_resume,
     )
     db.add(resume)

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { ApiError } from "@/lib/api";
-import { deleteMe, updateMe } from "@/lib/endpoints";
+import { deleteMe, exportApplications, updateMe } from "@/lib/endpoints";
 import type { User } from "@/lib/types";
 
 import { Settings } from "./Settings";
@@ -18,13 +18,14 @@ const USER: User = {
 const mockUpdateUser = jest.fn();
 const mockLogout = jest.fn();
 
-jest.mock("@/lib/endpoints", () => ({ updateMe: jest.fn(), deleteMe: jest.fn() }));
+jest.mock("@/lib/endpoints", () => ({ updateMe: jest.fn(), deleteMe: jest.fn(), exportApplications: jest.fn() }));
 jest.mock("@/lib/auth", () => ({
   useAuth: () => ({ user: USER, updateUser: mockUpdateUser, logout: mockLogout }),
 }));
 
 const mockUpdateMe = updateMe as jest.MockedFunction<typeof updateMe>;
 const mockDeleteMe = deleteMe as jest.MockedFunction<typeof deleteMe>;
+const mockExport = exportApplications as jest.MockedFunction<typeof exportApplications>;
 
 const profile = () => screen.getByRole("region", { name: "Profile" });
 const danger = () => screen.getByRole("region", { name: "Delete account" });
@@ -107,4 +108,50 @@ test("the demo account's refusal shows in an alert", async () => {
   expect(await within(danger()).findByRole("alert")).toHaveTextContent("The demo account cannot be deleted.");
   expect(mockLogout).not.toHaveBeenCalled();
   expect(within(danger()).getByRole("button", { name: "Delete my account" })).toBeEnabled();
+});
+
+const exportSection = () => screen.getByRole("region", { name: "Export" });
+
+test("the export section sits between Profile and Privacy", () => {
+  render(<Settings />);
+  const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+  expect(headings).toEqual(["Profile", "Export", "Privacy", "Delete account"]);
+  expect(
+    within(exportSection()).getByText("Download every application as a CSV file you can open in Excel or Google Sheets."),
+  ).toBeInTheDocument();
+});
+
+test("Download CSV saves the file under the name the server gives", async () => {
+  const blob = new Blob(["Company\n"], { type: "text/csv" });
+  mockExport.mockResolvedValue({ blob, filename: "jobmatch-applications-2027-01-11.csv" });
+  const createObjectURL = jest.fn(() => "blob:jobmatch-export");
+  const revokeObjectURL = jest.fn();
+  Object.assign(URL, { createObjectURL, revokeObjectURL });
+  const clicked: HTMLAnchorElement[] = [];
+  const click = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    clicked.push(this);
+  });
+
+  render(<Settings />);
+  const button = within(exportSection()).getByRole("button", { name: "Download CSV" });
+  fireEvent.click(button);
+
+  await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith("blob:jobmatch-export"));
+  expect(createObjectURL).toHaveBeenCalledWith(blob);
+  expect(clicked).toHaveLength(1);
+  expect(clicked[0].download).toBe("jobmatch-applications-2027-01-11.csv");
+  expect(clicked[0].href).toBe("blob:jobmatch-export");
+  expect(document.querySelector("a[download]")).toBeNull();
+  expect(button).toBeEnabled();
+  click.mockRestore();
+});
+
+test("a failed download shows its message and lets you try again", async () => {
+  mockExport.mockRejectedValue(new ApiError(500, "Something went wrong. Please try again."));
+  render(<Settings />);
+  const button = within(exportSection()).getByRole("button", { name: "Download CSV" });
+  fireEvent.click(button);
+
+  expect(await within(exportSection()).findByRole("alert")).toHaveTextContent("Something went wrong. Please try again.");
+  expect(button).toBeEnabled();
 });

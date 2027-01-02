@@ -1,5 +1,7 @@
 import {
+  API_URL,
   ApiError,
+  apiDownload,
   apiFetch,
   clearToken,
   getToken,
@@ -198,4 +200,54 @@ describe("listApplications", () => {
     await listApplications({ company: "", to: undefined });
     expect(new URL(fetchMock.mock.calls[0][0] as string).search).toBe("");
   });
+});
+
+const download = (status: number, options: { filename?: string; body?: unknown } = {}) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  headers: {
+    get: (name: string) =>
+      name.toLowerCase() === "content-disposition" && options.filename ? `attachment; filename="${options.filename}"` : null,
+  },
+  blob: async () => new Blob(["Company,Job title\n"], { type: "text/csv" }),
+  json: async () => {
+    if (options.body === undefined) throw new Error("no body");
+    return options.body;
+  },
+});
+
+test("apiDownload sends the token and returns the file with the server's name", async () => {
+  setToken("abc");
+  fetchMock.mockResolvedValue(download(200, { filename: "jobmatch-applications-2027-01-11.csv" }));
+
+  const file = await apiDownload("/applications/export");
+
+  expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/applications/export`, {
+    method: "GET",
+    headers: { Authorization: "Bearer abc" },
+  });
+  expect(file.filename).toBe("jobmatch-applications-2027-01-11.csv");
+  expect(file.blob.size).toBeGreaterThan(0);
+});
+
+test("apiDownload turns a 401 into an ApiError and logs out", async () => {
+  setToken("abc");
+  const unauthorized = jest.fn();
+  setUnauthorizedHandler(unauthorized);
+  fetchMock.mockResolvedValue(download(401, { body: { detail: "Could not validate credentials." } }));
+
+  const error = await failure(apiDownload("/applications/export"));
+
+  expect(error).toBeInstanceOf(ApiError);
+  expect(error.status).toBe(401);
+  expect(error.message).toBe("Could not validate credentials.");
+  expect(unauthorized).toHaveBeenCalled();
+  expect(getToken()).toBeNull();
+});
+
+test("apiDownload says when the server cannot be reached", async () => {
+  fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+  const error = await failure(apiDownload("/applications/export"));
+  expect(error.status).toBe(0);
+  expect(error.message).toBe("Cannot reach the server. Check your connection and try again.");
 });
