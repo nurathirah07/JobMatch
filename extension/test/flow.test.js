@@ -58,3 +58,9 @@ test("pageText prefers the selected text", () => {
   expect(pageText({ selection: "Chosen", text: "Whole page" })).toBe("Chosen");
   expect(pageText({ selection: "", text: "Whole page" })).toBe("Whole page");
 });
+
+test("readPage rejects with PageUnreadable when the tab has no text at all, like the PDF viewer", async () => {
+  const blank = { url: "https://x.my/cv.pdf", blocks: [], selection: "", text: "" };
+  const chromeApi = { scripting: { executeScript: async () => [{ result: blank }] } };
+  await expect(readPage(chromeApi, 7)).rejects.toBeInstanceOf(PageUnreadable);
+});

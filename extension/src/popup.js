@@ -1,9 +1,11 @@
 import { ApiError, createApi } from "./api.js";
 import { API_URL, SITE_URL } from "./config.js";
-import { findSaved, pageText, readPage, saveAndMatch } from "./flow.js";
+import { findSaved, pageText, readPage, rememberSaved, saveAndMatch } from "./flow.js";
 import { MAX_FIELD, MAX_URL, readJobPosting } from "./jobposting.js";
 
 const TOKEN_KEY = "token";
+/** Maps a tab's link to the application saved from it (see findSaved). */
+const SAVED_KEY = "saved";
 
 // The site's checks and messages (frontend/src/lib/validation.ts), so both say the same thing.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -208,7 +210,8 @@ export async function startPopup({ root, chromeApi, fetchImpl = fetch }) {
       return;
     }
 
-    const saved = findSaved(applications, [page.url, found?.url]);
+    const remembered = (await storage.get(SAVED_KEY))[SAVED_KEY] ?? {};
+    const saved = findSaved(applications, [page.url, found?.url], remembered);
     if (saved) {
       show(
         heading("Already on your tracker"),
@@ -263,7 +266,9 @@ export async function startPopup({ root, chromeApi, fetchImpl = fetch }) {
           fillMessages.replaceChildren(alert("success", FILLED_FROM[filled.source] ?? FILLED_FROM.ai));
         } catch (error) {
           if (await sessionEnded(error)) return;
-          fillMessages.replaceChildren(alert("error", error.message));
+          // The fill-in has no field of its own to highlight, so a field error is shown as the message.
+          const server = error.fieldErrors ?? {};
+          fillMessages.replaceChildren(alert("error", server.text ?? server.body ?? error.message));
         } finally {
           setLoading(fillButton, false);
         }
@@ -302,6 +307,8 @@ export async function startPopup({ root, chromeApi, fetchImpl = fetch }) {
           },
           resumeId: Number(resume.control.value),
         });
+        const remembered = (await storage.get(SAVED_KEY))[SAVED_KEY] ?? {};
+        await storage.set({ [SAVED_KEY]: rememberSaved(remembered, page.url, result.applicationId) });
         showSaved(result);
       } catch (error) {
         setLoading(submit, false);

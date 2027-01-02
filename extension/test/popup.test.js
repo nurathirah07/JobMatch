@@ -312,3 +312,39 @@ test("Log out forgets the token and shows the log-in view", async () => {
   expect(heading(root)).toBe("Log in");
   expect(button(root, "Log out")).toBeUndefined();
 });
+
+test("unreadable page: a tab with no text at all, like the PDF viewer", async () => {
+  const blank = { url: "https://x.my/cv.pdf", blocks: [], selection: "", text: "" };
+  const { root, server } = await open({ chrome: fakeChrome({ page: blank }) });
+  expect(root.textContent).toContain("This page can't be read. Open a job post and try again.");
+  expect(server.calls).toHaveLength(0);
+});
+
+test("a fill-in the server refuses shows the server's message, not a highlight that isn't there", async () => {
+  const detail = [{ loc: ["body", "text"], msg: "Value error, Paste at most 50,000 characters." }];
+  const routes = { ...signedIn, "POST /jobs/extract": reply(422, { detail }) };
+  const { root } = await open({ chrome: fakeChrome({ page: plainPage }), routes });
+  await press(button(root, "Fill in the details"));
+  expect(root.textContent).toContain("Paste at most 50,000 characters.");
+  expect(root.textContent).not.toContain("Check the highlighted fields.");
+});
+
+test("a job saved from this tab is found again on reopening, even when its saved link differs", async () => {
+  const gemini = "https://apply.example.my/fe";
+  const extract = async () => reply(200, { title: "Frontend Developer", company: "Pasar Digital", location: "", url: gemini, description: "Build React screens.", source: "ai" });
+  const chrome = fakeChrome({ page: plainPage });
+  const first = await open({ chrome, routes: { ...signedIn, "POST /jobs/extract": extract } });
+  await press(button(first.root, "Fill in the details"));
+  await submit(first.root);
+  expect(first.root.textContent).toContain("Saved to your tracker");
+
+  const tracked = [{ id: 33, match: { id: 22 }, job: { url: gemini } }];
+  const again = await open({ chrome, routes: { ...signedIn, "GET /applications": reply(200, tracked) } });
+  expect(heading(again.root)).toBe("Already on your tracker");
+  expect(link(again.root, "Open the application").href).toBe(`${SITE_URL}/applications/33`);
+  expect(again.server.sent("POST /jobs")).toHaveLength(0);
+
+  // Deleted on the site: the popup offers the form again.
+  const gone = await open({ chrome, routes: signedIn });
+  expect(byLabel(gone.root, "Job title").value).toBe("");
+});

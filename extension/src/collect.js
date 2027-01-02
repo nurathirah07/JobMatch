@@ -43,7 +43,7 @@ export function collectPage(doc = document) {
   return {
     url: doc.location ? doc.location.href : "",
     blocks: Array.from(doc.querySelectorAll('script[type="application/ld+json"]'), (script) => script.textContent || ""),
-    selection: view && view.getSelection ? String(view.getSelection()).trim() : "",
+    selection: view && view.getSelection ? String(view.getSelection()).trim().slice(0, MAX_PAGE_TEXT) : "",
     text,
   };
 }

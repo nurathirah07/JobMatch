@@ -6,7 +6,7 @@ On a job post, click the extension to save the job to your JobMatch tracker and 
 2. You check the job title, company, location, link and description, and pick a resume. Your default resume is selected.
 3. **Save and match** saves the job, runs the match and adds the job to your tracker as Saved. The popup shows the score, with links to the match result and the application on the site.
 
-If the job at this link is already on your tracker, the popup says so and saves nothing.
+If the job at this link, or a job you saved from this page, is already on your tracker, the popup says so and saves nothing.
 
 ## How it reads a page
 
@@ -19,7 +19,7 @@ If the job at this link is already on your tracker, the popup says so and saves 
 |---|---|
 | `activeTab` | Lets the extension read the tab you clicked it on, and only that tab, only at that moment |
 | `scripting` | Runs the one function that reads that tab (`src/collect.js`) |
-| `storage` | Keeps your login token on this computer. It expires after 24 hours; **Log out** removes it |
+| `storage` | Keeps your login token on this computer (it expires after 24 hours; **Log out** removes it), and which page each job was saved from, so the popup knows the job is already on your tracker |
 
 The extension has no host permissions and no content scripts, so it never runs on pages on its own. It sends requests only to the JobMatch API.
 

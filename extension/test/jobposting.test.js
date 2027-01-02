@@ -97,3 +97,9 @@ test("a very long page is cut to 50,000 characters", () => {
 test("htmlToText puts each block on its own line", () => {
   expect(htmlToText("<div>One</div><div>Two<br>Three</div>  <p>  Four   five </p>")).toBe("One\nTwo\nThree\nFour five");
 });
+
+test("a very long selection is cut to 50,000 characters", () => {
+  document.body.innerHTML = `<p>${"word ".repeat(15000)}</p>`;
+  window.getSelection().selectAllChildren(document.querySelector("p"));
+  expect(collectPage().selection).toHaveLength(MAX_PAGE_TEXT);
+});
